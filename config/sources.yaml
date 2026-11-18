@@ -1,0 +1,226 @@
+# Corpus sources. tier drives the authority prior A(d) used by the hybrid ranker.
+# method: ecfr_api | live | wayback | auto (live, else Internet Archive snapshot) | se_api
+#   wayback is used for federal sites that return HTTP 403 to scripted clients; the live URL is
+#   still what we cite, and the snapshot timestamp is stored in the manifest.
+
+authority:
+  regulation: 1.00
+  federal: 0.90
+  university: 0.70
+  community_accepted: 0.30
+  community_other: 0.15
+  community_score_bonus: 0.10     # scaled by log1p(score)/log1p(50), capped at 1
+  stale_years: 3
+  stale_penalty: 0.10
+
+sources:
+  # ------------------------------------------------------------ regulation
+  - source_id: ecfr
+    tier: regulation
+    publisher: "Code of Federal Regulations (eCFR)"
+    method: ecfr_api
+    sections:
+      - {part: "214", section: "214.2", keep: ["(f)"]}
+      - {part: "274a", section: "274a.12", keep: ["(b)(6)", "(c)(3)"]}
+
+  # --------------------------------------------------------------- federal
+  - source_id: uscis
+    tier: federal
+    publisher: "U.S. Citizenship and Immigration Services"
+    method: wayback
+    content_selector: "main, #main-content, article"
+    max_depth: 1
+    max_pages: 40
+    crawl_prefix:
+      - https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/
+      - https://www.uscis.gov/policy-manual/volume-2-part-f
+    exclude: "(exchange-visitors/(j-1|m-1|exchange-visitor|conrad)|/es/)"
+    seeds:
+      - https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors
+      - https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/students-and-employment
+      - https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students
+      - https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt
+      - https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/extension-of-post-completion-optional-practical-training-opt-and-f-1-status-for-eligible-students
+      - https://www.uscis.gov/i-765
+      - https://www.uscis.gov/policy-manual/volume-2-part-f
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-1
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-2
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-3
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-4
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-5
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-6
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-7
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-8
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-9
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-10
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-11
+      - https://www.uscis.gov/policy-manual/volume-2-part-f-chapter-12
+      - https://www.uscis.gov/sites/default/files/document/forms/i-765instr.pdf
+
+  - source_id: sevp
+    tier: federal
+    publisher: "DHS Student and Exchange Visitor Program (Study in the States)"
+    method: wayback
+    content_selector: "main, #main-content, article"
+    max_depth: 1
+    max_pages: 60
+    crawl_prefix:
+      - https://studyinthestates.dhs.gov/students/
+      - https://studyinthestates.dhs.gov/stem-opt-hub
+    exclude: "(m-1|/sevis-help-hub/(?!student)|/schools/|/es/)"
+    seeds:
+      - https://studyinthestates.dhs.gov/students/maintaining-status
+      - https://studyinthestates.dhs.gov/students/full-course-of-study
+      - https://studyinthestates.dhs.gov/students/working-united-states
+      - https://studyinthestates.dhs.gov/students/work/applying-for-practical-training
+      - https://studyinthestates.dhs.gov/students/training-opportunities-in-the-united-states
+      - https://studyinthestates.dhs.gov/stem-opt-hub
+      - https://studyinthestates.dhs.gov/students/study/traveling-as-an-f-or-m-student
+      - https://studyinthestates.dhs.gov/students/study/instructions-for-transferring-to-another-school-as-an-f-1-student
+      - https://studyinthestates.dhs.gov/transferring-to-another-school
+      - https://studyinthestates.dhs.gov/students/prepare/students-and-the-form-i-20
+      - https://studyinthestates.dhs.gov/students/prepare/paying-the-i-901-sevis-fee
+      - https://studyinthestates.dhs.gov/students/obtaining-social-security-number
+      - https://studyinthestates.dhs.gov/students/understanding-e-verify
+
+  - source_id: state_dept
+    tier: federal
+    publisher: "U.S. Department of State, Bureau of Consular Affairs"
+    method: wayback
+    content_selector: ".tsg-rwd-main-copy-frame, main, #main"
+    max_depth: 0
+    seeds:
+      - https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html
+
+  # ------------------------------------------------------------ university
+  - source_id: uiuc_isss
+    tier: university
+    publisher: "University of Illinois Urbana-Champaign, ISSS"
+    method: auto
+    content_selector: "main, #main-content, article"
+    max_depth: 1
+    max_pages: 40
+    crawl_prefix: [https://isss.illinois.edu/students/]
+    exclude: "(j1|j2|j-1|j-2|scholar|/ds/)"
+    seeds:
+      - https://isss.illinois.edu/students/employment/f1-employment/
+      - https://isss.illinois.edu/students/employment/f1-cpt/
+      - https://isss.illinois.edu/students/employment/f1-pre-completion-opt/
+      - https://isss.illinois.edu/students/employment/f1-opt/
+      - https://isss.illinois.edu/students/employment/f1-opt-stem/
+      - https://isss.illinois.edu/students/employment/change-of-status-from-f1-to-h-1b/
+      - https://isss.illinois.edu/students/f1j1-nonimmstatus/
+      - https://isss.illinois.edu/students/f1j1-nonimmstatus/full-course-of-study/
+      - https://isss.illinois.edu/students/f1j1-nonimmstatus/i20-ds2019-extension/
+      - https://isss.illinois.edu/students/f1j1-travel/
+      - https://isss.illinois.edu/students/transferring-out/
+
+  - source_id: usc_ois
+    tier: university
+    publisher: "University of Southern California, Office of International Services"
+    method: auto
+    content_selector: "main, #main-content, article, .entry-content"
+    max_depth: 0
+    seeds:
+      - https://ois.usc.edu/employment/f1-student-employment/
+      - https://ois.usc.edu/employment/on-campus-employment/
+      - https://ois.usc.edu/employment/offsite-non-usc-employment/
+      - https://ois.usc.edu/employment/curricular-practical-training-cpt/
+      - https://ois.usc.edu/employment/optional-practical-training-opt/
+      - https://ois.usc.edu/employment/pre-completion-opt/
+      - https://ois.usc.edu/employment/post-completion-opt/
+      - https://ois.usc.edu/employment/stem-opt-extension/
+      - https://ois.usc.edu/employment/stem-opt-extension-prior-degree/
+      - https://ois.usc.edu/employment/cap-gap-extension/
+      - https://ois.usc.edu/employment/additional-forms-of-employment/
+      - https://ois.usc.edu/maintaining-status/guidelines-maintaining-status/
+      - https://ois.usc.edu/maintaining-status/reduced-course-load/
+      - https://ois.usc.edu/maintaining-status/leave-of-absence/
+      - https://ois.usc.edu/maintaining-status/extending-program-students/
+      - https://ois.usc.edu/maintaining-status/program-completion-students/
+      - https://ois.usc.edu/maintaining-status/change-of-status-f1/
+      - https://ois.usc.edu/maintaining-status/attending-another-institution/
+      - https://ois.usc.edu/travel/requirements-for-reentry/
+      - https://ois.usc.edu/travel/renewing-passport-f1-j1-visa/
+      - https://ois.usc.edu/travel/automatic-revalidation/
+      - https://ois.usc.edu/travel/entering-united-states/
+      - https://ois.usc.edu/getting-started/transferring-to-usc/
+
+  - source_id: purdue_iss
+    tier: university
+    publisher: "Purdue University, International Students and Scholars"
+    method: auto
+    content_selector: "main, #main-content, article, .content"
+    max_depth: 1
+    max_pages: 30
+    crawl_prefix: [https://www.purdue.edu/gpp/iss/student/f1/]
+    seeds:
+      - https://www.purdue.edu/gpp/iss/student/f1/employment/index.html
+      - https://www.purdue.edu/gpp/iss/student/f1/employment/cpt.html
+      - https://www.purdue.edu/gpp/iss/student/f1/employment/opt.html
+      - https://www.purdue.edu/gpp/iss/student/f1/employment/stem.html
+      - https://www.purdue.edu/gpp/iss/student/f1/legalStatus.html
+      - https://www.purdue.edu/gpp/iss/student/f1/transfer.html
+      - https://www.purdue.edu/gpp/iss/student/f1/travel.html
+      - https://www.purdue.edu/gpp/iss/student/f1/violationStatus.html
+
+  - source_id: uw_iss
+    tier: university
+    publisher: "University of Washington, International Student Services"
+    method: auto
+    content_selector: "main, #main-content, article, .entry-content"
+    max_depth: 1
+    max_pages: 40
+    crawl_prefix:
+      - https://iss.washington.edu/f1-employment/
+      - https://iss.washington.edu/academics-f-1/
+      - https://iss.washington.edu/travel/
+      - https://iss.washington.edu/other-f-1-topics/
+    seeds:
+      - https://iss.washington.edu/f1-employment/
+      - https://iss.washington.edu/f1-employment/on-campus/
+      - https://iss.washington.edu/f1-employment/off-campus-employment-f1/
+      - https://iss.washington.edu/f1-employment/off-campus-employment-f1/pre-completion/
+      - https://iss.washington.edu/f1-employment/post-completion/
+      - https://iss.washington.edu/stem-opt-extension/
+      - https://iss.washington.edu/academics-f-1/
+      - https://iss.washington.edu/academics-f-1/enrollment-requirements-f-1/
+      - https://iss.washington.edu/academics-f-1/enrollment-exceptions-f-1/
+      - https://iss.washington.edu/academics-f-1/program-extension/
+      - https://iss.washington.edu/academics-f-1/final-checklist/
+      - https://iss.washington.edu/travel/
+      - https://iss.washington.edu/travel/entry/
+      - https://iss.washington.edu/travel/visas/
+      - https://iss.washington.edu/transfer-students/
+      - https://iss.washington.edu/sevis/
+
+  - source_id: utexas_isss
+    tier: university
+    publisher: "The University of Texas at Austin, ISSS"
+    method: auto
+    content_selector: "main, #main-content, article, .region-content"
+    max_depth: 2
+    max_pages: 40
+    crawl_prefix: [https://global.utexas.edu/isss/immigration/f-1]
+    seeds:
+      - https://global.utexas.edu/isss/immigration/f-1
+      - https://global.utexas.edu/isss/immigration/f-1/employment
+      - https://global.utexas.edu/isss/immigration/f-1/employment/post-completion-opt
+
+  # -------------------------------------------------------------- community
+  - source_id: stackexchange
+    tier: community
+    publisher: "Stack Exchange (CC BY-SA 4.0)"
+    method: se_api
+    queries:
+      - {site: travel, tagged: f1-visas}
+      - {site: travel, tagged: student-visas}
+      - {site: expatriates, tagged: student-visa}
+      - {site: expatriates, tagged: students}
+      - {site: law, tagged: f1-visa}
+      - {site: expatriates, q: "OPT"}
+      - {site: expatriates, q: "CPT"}
+      - {site: expatriates, q: "F-1"}
+      - {site: law, q: "F-1 student"}
+    min_question_score: 0
+    min_answer_score: 2
