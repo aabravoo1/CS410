@@ -33,6 +33,15 @@ make pool         # judgment pool for relevance labeling (eval/pools/)
 make test         # unit tests
 ```
 
+Search from the command line (compare rankers, inspect score breakdowns):
+
+```bash
+.venv/bin/python -m visa_ir.search "can i work on opt after graduation" --ranker all -k 3
+.venv/bin/python -m visa_ir.search "how many hours can i work on campus" --explain
+```
+
+Current status and a step-by-step manual testing guide: [STATUS.md](STATUS.md).
+
 ## Layout
 
 ```
