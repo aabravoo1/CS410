@@ -1,0 +1,31 @@
+PY := .venv/bin/python
+export PYTHONPATH := src
+
+.PHONY: all collect preprocess index embed pool test serve clean
+
+all: collect preprocess index embed
+
+collect:
+	$(PY) -m visa_ir.collect.run
+
+preprocess:
+	$(PY) -m visa_ir.preprocess.run
+
+index:
+	$(PY) -m visa_ir.index.inverted
+	$(PY) -m visa_ir.index.lucene
+
+embed:
+	$(PY) -m visa_ir.rank.dense --build
+
+pool:
+	$(PY) -m visa_ir.eval.pool --round 1
+
+test:
+	$(PY) -m pytest -q
+
+serve:
+	$(PY) -m uvicorn visa_ir.app.main:app --reload
+
+clean:
+	rm -rf data/processed indexes

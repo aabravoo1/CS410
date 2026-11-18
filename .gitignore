@@ -1,0 +1,20 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.DS_Store
+
+# large / regenerable artifacts
+data/raw/**/*.html
+data/raw/**/*.xml
+data/raw/**/*.json
+data/raw/**/*.pdf
+data/processed/
+indexes/
+*.npy
+
+# editor folders
+.idea/
+.vscode/

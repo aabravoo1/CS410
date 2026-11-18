@@ -1,0 +1,59 @@
+# Visa & Immigration Document Assistant
+
+CS 410 (Text Information Systems) course project — Gustavo Higuera (gh31), Andres Bravo (andresb6), Amaan Ghoghawala (amaang2).
+
+A retrieval-based assistant for international students: ask a natural-language question about F-1 status,
+OPT/CPT, or work authorization and get back ranked passages from official sources (8 CFR, USCIS, SEVP,
+Department of State, university ISSS offices), with citations to the original documents. Community
+answers (Stack Exchange) are included but labeled and down-weighted.
+
+> **Disclaimer:** This tool retrieves excerpts from public documents for informational purposes only.
+> It is not legal advice. Immigration rules change; confirm with your school's DSO/ISSS or an
+> immigration attorney before acting.
+
+See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the full design and work plan.
+
+## Setup
+
+Requirements: Python 3.10+, JDK 21+ (`java -version`) for Pyserini.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+## Pipeline
+
+```bash
+make collect      # fetch corpus into data/raw/ (cached; reruns are offline)
+make preprocess   # clean, segment, dedup -> data/processed/passages.jsonl
+make index        # inverted index (indexes/inverted.pkl) + Lucene index (indexes/lucene/)
+make embed        # dense passage embeddings (indexes/dense_bge_small.npy)
+make pool         # judgment pool for relevance labeling (eval/pools/)
+make test         # unit tests
+```
+
+## Layout
+
+```
+config/sources.yaml      seed URLs, source tiers, content selectors
+src/visa_ir/collect/     fetchers: eCFR API, web (live / Wayback snapshot), Stack Exchange API
+src/visa_ir/preprocess/  HTML cleaning, passage segmentation, de-duplication
+src/visa_ir/text.py      shared tokenizer (identifier normalization + Lucene analyzer)
+src/visa_ir/index/       inverted index, Lucene index
+src/visa_ir/rank/        BM25, dense retrieval, authority prior, hybrid ranker
+src/visa_ir/eval/        metrics, pooling
+eval/                    queries, judging guidelines, pools, qrels
+tests/                   unit tests
+```
+
+## Data sources and licensing
+
+| Tier | Source | Access |
+|---|---|---|
+| regulation | 8 CFR 214.2(f), 274a.12 (eCFR) | eCFR versioner API |
+| federal | USCIS, SEVP Study in the States, travel.state.gov | Internet Archive snapshots (sites block scripted access); live URL is cited |
+| university | UIUC ISSS and other university international offices | live fetch, robots.txt respected |
+| community | Travel / Expatriates / Law Stack Exchange | Stack Exchange API, CC BY-SA 4.0 (attribution shown) |
+
+U.S. federal government works are public domain. University pages are used for non-commercial academic research and cited by URL.
