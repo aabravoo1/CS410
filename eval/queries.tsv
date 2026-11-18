@@ -1,0 +1,61 @@
+qid	query	category	source	split	se_question_id
+Q01	can I get paid for writing an article while in the US on an F-1 visa	employment_other	stackexchange	test	travel:135160
+Q02	did I overstay my F-1 by staying in the US for 5 months after graduation	grace_period	stackexchange	test	travel:168610
+Q03	can I renew my F-1 visa before it expires	travel	stackexchange	test	travel:38419
+Q04	can I make money uploading YouTube videos as an international student on F-1	employment_other	stackexchange	dev	expatriates:8680
+Q05	do I have to carry my I-20 when traveling within the US	travel	stackexchange	dev	travel:53369
+Q06	I was dismissed from my university, do I need a new F-1 visa	status	stackexchange	test	expatriates:12759
+Q07	can I travel to the US with ESTA while my OPT application is pending	opt	stackexchange	test	travel:141625
+Q08	can I go to Mexico during my I-20 grace period and come back	grace_period	stackexchange	dev	travel:99814
+Q09	is there a grace period after a second program of study in the US	grace_period	stackexchange	test	travel:37188
+Q10	traveling outside the US close to the end of STEM OPT	stem_opt	stackexchange	test	expatriates:13459
+Q11	can I switch between a full-time internship and an RA position in the middle of the semester	cpt	stackexchange	test	expatriates:6225
+Q12	can I use a STEM OPT extension based on my bachelor's degree after using OPT for my master's	stem_opt	stackexchange	dev	expatriates:5781
+Q13	can I do full-time pre-completion OPT outside of vacation	opt	stackexchange	dev	expatriates:5766
+Q14	can an F-1 grad student take a leave of absence for fall and stay in the US doing pre-completion OPT	opt	stackexchange	test	expatriates:5730
+Q15	how many days of internship am I allowed on an F-1 visa as a PhD student	cpt	stackexchange	dev	expatriates:2700
+Q16	valid F-1 visa but expired I-20, can I travel	travel	stackexchange	test	travel:176608
+Q17	does automatic visa revalidation apply if my visa expired and I am changing from bachelor's to master's	travel	stackexchange	test	travel:150419
+Q18	confusion about the 5-month rule for the I-20	travel	stackexchange	dev	expatriates:21442
+Q19	is it allowed to work online on an F-1 visa	employment_other	stackexchange	test	expatriates:18028
+Q20	my OPT is pending and the employer needs a start date	opt	stackexchange	test	expatriates:7544
+Q21	E-Verify and employers who hire OPT students	stem_opt	stackexchange	test	expatriates:7533
+Q22	why can't F-1 PhD students use CPT for summer internships anymore	cpt	stackexchange	test	expatriates:8194
+Q23	as an F-1 student do I need CPT if I am working outside the US	cpt	stackexchange	test	expatriates:6000
+Q24	will I be denied reentry while my F-1 school transfer is pending	transfer	stackexchange	test	expatriates:17826
+Q25	can I change employers after my H-1B petition was filed while on F-1 OPT	cap_gap	stackexchange	test	expatriates:5760
+Q26	cpt 1st yr? can i do cpt in my first year	cpt	team_casual	dev	
+Q27	lost my job on opt what now	opt	team_casual	dev	
+Q28	how many hours can i work on campus during the semester	on_campus	team_casual	test	
+Q29	can i work full time on campus over summer break	on_campus	team_casual	dev	
+Q30	do i need a new visa stamp if mine expired but my i20 is still valid	travel	team_casual	test	
+Q31	how long can i stay in the us after i graduate	grace_period	team_casual	test	
+Q32	my opt card hasnt arrived and my start date passed can i start working	opt	team_casual	test	
+Q33	can i take only 2 classes my last semester	reduced_course_load	team_casual	test	
+Q34	switching schools for my masters what happens to my sevis	transfer	team_casual	dev	
+Q35	stem extension how long and how do i apply	stem_opt	team_casual	test	
+Q36	does full time cpt kill my opt	cpt	team_casual	test	
+Q37	h1b got picked but opt ends in june can i keep working	cap_gap	team_casual	dev	
+Q38	can i take online classes on f1	status	team_casual	dev	
+Q39	can i volunteer unpaid on f1	employment_other	team_casual	test	
+Q40	do i get another year of opt if i start a phd	opt	team_casual	test	
+Q41	Is it legal to drive for Uber or do freelance gigs on F-1?	employment_other	forum_style	dev	
+Q42	How many unemployment days do I get on STEM OPT?	stem_opt	forum_style	dev	
+Q43	Can I start CPT before my program officially starts?	cpt	forum_style	test	
+Q44	Does the travel signature on my I-20 expire?	travel	forum_style	test	
+Q45	Medical reduced course load - how many semesters are allowed?	reduced_course_load	forum_style	dev	
+Q46	60 day grace period after OPT ends - can I leave and come back?	grace_period	forum_style	dev	
+Q47	Can my STEM OPT employer be a startup that doesn't use E-Verify?	stem_opt	forum_style	test	
+Q48	Transferring my SEVIS record while on OPT to start a new degree	transfer	forum_style	test	
+Q49	Can I work on campus at a second job and go over 20 hours?	on_campus	forum_style	test	
+Q50	Cap gap extension - can I travel outside the US?	cap_gap	forum_style	test	
+Q51	What are the eligibility requirements for curricular practical training for F-1 students?	cpt	formal	dev	
+Q52	What is the maximum period of unemployment permitted during post-completion OPT?	opt	formal	dev	
+Q53	When can an F-1 student file Form I-765 for post-completion OPT?	opt	formal	test	
+Q54	What are the employer obligations under the 24-month STEM OPT extension and Form I-983?	stem_opt	formal	test	
+Q55	What constitutes a full course of study for an undergraduate F-1 student?	status	formal	test	
+Q56	Under what conditions may a DSO authorize a reduced course load?	reduced_course_load	formal	test	
+Q57	How long may an F-1 student remain in the United States after completing a program of study?	grace_period	formal	test	
+Q58	What documents does an F-1 student need to re-enter the United States after a temporary absence?	travel	formal	dev	
+Q59	What is the cap-gap extension and which F-1 students qualify?	cap_gap	formal	test	
+Q60	What is the procedure for transferring an F-1 SEVIS record to another SEVP-certified school?	transfer	formal	test	
