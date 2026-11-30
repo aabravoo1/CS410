@@ -5,25 +5,25 @@
     python -m visa_ir.eval.judging calibration  # agreement on the calibration queries
     python -m visa_ir.eval.judging merge        # kappa, adjudication sheets, eval/qrels.tsv
 
-Assignment: every query is graded by two judges in rotating pairs; the third judge adjudicates
-disagreements. Calibration queries are graded by all three (final grade = majority vote).
+Assignment (at most MAX_ROWS rows per judge, written to eval/judging/assignment.tsv by `split`):
+  calibration  CALIBRATION queries, graded by all three; final grade = majority vote
+  double       one query per remaining category, graded by a pair for Cohen's kappa; the third
+               judge adjudicates disagreements
+  single       every other query, graded by one judge (loads balanced)
 """
 import argparse
 import csv
 import sys
 from collections import Counter, defaultdict
+from itertools import combinations
 
 from visa_ir.config import EVAL_DIR
 from visa_ir.eval.pool import load_queries
 
 JUDGES = ("gustavo", "andres", "amaan")
-PAIRS = {  # qid range -> (judge A, judge B, adjudicator)
-    range(1, 21): ("gustavo", "andres", "amaan"),
-    range(21, 41): ("andres", "amaan", "gustavo"),
-    range(41, 61): ("amaan", "gustavo", "andres"),
-}
-CALIBRATION = ("Q05", "Q26", "Q37", "Q46", "Q52")  # dev queries: travel, CPT, cap-gap, grace period, OPT
-TIE_BREAKER = "andres"                            # calibration rows with no majority
+MAX_ROWS = 250                       # per judge
+CALIBRATION = ("Q26", "Q46", "Q52")  # dev queries: CPT, grace period, OPT
+TIE_BREAKER = "andres"               # calibration rows with no majority
 
 JUDGING_DIR = EVAL_DIR / "judging"
 POOL = EVAL_DIR / "pools" / "pool_round1.csv"
@@ -49,16 +49,6 @@ def _sheet_row(row: dict, **extra) -> dict:
             "section": _display(row["heading_path"]), **extra}
 
 
-def assignment(qid: str) -> tuple[str, str, str]:
-    n = int(qid[1:])
-    return next(v for r, v in PAIRS.items() if n in r)
-
-
-def judges_for(qid: str) -> tuple[str, ...]:
-    a, b, adj = assignment(qid)
-    return (a, b, adj) if qid in CALIBRATION else (a, b)
-
-
 def read_csv(path) -> list[dict]:
     with open(path, newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
@@ -76,13 +66,74 @@ def sheet_path(judge: str):
     return JUDGING_DIR / f"{judge}.csv"
 
 
+def assignment_path():
+    return JUDGING_DIR / "assignment.tsv"
+
+
+# ------------------------------------------------------------------------------- assignment
+def plan(pool: list[dict], queries: list[dict]) -> dict[str, tuple[str, str]]:
+    """qid -> (mode, judges). Deterministic; greedy load balancing (largest query first)."""
+    size = Counter(r["qid"] for r in pool)
+    category = {q["qid"]: q["category"] for q in queries}
+    load = dict.fromkeys(JUDGES, 0)
+    out = {}
+
+    def give(qid, mode, judges):
+        out[qid] = (mode, judges)
+        for j in judges:
+            load[j] += size[qid]
+
+    for qid in CALIBRATION:
+        give(qid, "calibration", JUDGES)
+    covered = {category[q] for q in CALIBRATION}
+    for cat in sorted({category[q] for q in size} - covered):      # smallest query per category
+        qid = min((q for q in size if category[q] == cat and q not in out), key=lambda q: (size[q], q))
+        pair = min(combinations(JUDGES, 2), key=lambda p: load[p[0]] + load[p[1]])
+        give(qid, "double", pair)
+    for qid in sorted((q for q in size if q not in out), key=lambda q: (-size[q], q)):
+        give(qid, "single", (min(JUDGES, key=lambda j: load[j]),))
+    if max(load.values()) > MAX_ROWS:
+        sys.exit(f"Assignment exceeds {MAX_ROWS} rows per judge: {load}")
+    return dict(sorted(out.items()))
+
+
+_ASSIGNMENT = None
+
+
+def load_assignment() -> dict[str, tuple[str, tuple[str, ...]]]:
+    global _ASSIGNMENT
+    if _ASSIGNMENT is None:
+        with open(assignment_path()) as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        _ASSIGNMENT = {r["qid"]: (r["mode"], tuple(r["judges"].split(","))) for r in rows}
+    return _ASSIGNMENT
+
+
+def judges_for(qid: str) -> tuple[str, ...]:
+    return load_assignment()[qid][1]
+
+
+def adjudicator(qid: str) -> str:
+    """Third judge for double-judged queries; the tie-breaker for calibration."""
+    judges = judges_for(qid)
+    return TIE_BREAKER if len(judges) == 3 else next(j for j in JUDGES if j not in judges)
+
+
 # ------------------------------------------------------------------------------------ split
 def split(force: bool = False) -> None:
     existing = [j for j in JUDGES if sheet_path(j).exists()]
     if existing and not force:
         sys.exit(f"Sheets already exist for {existing}; refusing to overwrite grades "
                  f"(use --force only before anyone has started).")
+    global _ASSIGNMENT
     pool = read_csv(POOL)
+    assigned = plan(pool, load_queries())
+    JUDGING_DIR.mkdir(parents=True, exist_ok=True)
+    with open(assignment_path(), "w") as f:
+        f.write("qid\tmode\tjudges\n")
+        for qid, (mode, judges) in assigned.items():
+            f.write(f"{qid}\t{mode}\t{','.join(judges)}\n")
+    _ASSIGNMENT = None
     per_judge = defaultdict(list)
     for row in pool:
         sheet_row = _sheet_row(row, grade="", incorrect_or_outdated="", notes="",
@@ -94,6 +145,8 @@ def split(force: bool = False) -> None:
         write_csv(sheet_path(judge), rows, SHEET_COLUMNS)
         print(f"{judge:8s} {len(rows):4d} rows "
               f"({sum(r['calibration'] == 'yes' for r in rows)} calibration) -> {sheet_path(judge)}")
+    modes = Counter(mode for mode, _ in assigned.values())
+    print(f"queries: {dict(modes)} -> {assignment_path()}")
 
 
 # --------------------------------------------------------------------------- load & check
@@ -101,6 +154,8 @@ def load_sheets() -> tuple[dict, list[str]]:
     """grades[(qid, pid)][judge] = {'grade', 'flag', 'notes'}; plus a list of problems."""
     pool_keys = {(r["qid"], r["pid"]) for r in read_csv(POOL)}
     grades, problems = defaultdict(dict), []
+    if not assignment_path().exists():
+        return grades, [f"{assignment_path().name} is missing (run `split`)"]
     for judge in JUDGES:
         path = sheet_path(judge)
         if not path.exists():
@@ -148,32 +203,55 @@ def _fmt(k: float | None) -> str:
     return "n/a" if k is None else f"{k:.3f}"
 
 
-def calibration() -> None:
+def calibration_snapshot_path():
+    return JUDGING_DIR / "calibration_before.tsv"
+
+
+def _calibration_pairs(rows: dict) -> dict[tuple[str, str], list[tuple[int, int]]]:
+    """rows: (qid, pid) -> {judge: grade}; pairwise grades for fully graded rows."""
+    pairs = defaultdict(list)
+    for g in rows.values():
+        if len(g) == 3:
+            for a, b in combinations(JUDGES, 2):
+                pairs[(a, b)].append((g[a], g[b]))
+    return pairs
+
+
+def load_calibration_snapshot() -> dict:
+    path = calibration_snapshot_path()
+    if not path.exists():
+        return {}
+    with open(path) as f:
+        return {(r["qid"], r["pid"]): {j: int(r[j]) for j in JUDGES}
+                for r in csv.DictReader(f, delimiter="\t")}
+
+
+def calibration(force: bool = False) -> None:
+    """Agreement on the calibration rows. The first time all of them are graded, the grades are
+    saved to calibration_before.tsv (pre-discussion, used for kappa); --force re-saves."""
     grades, problems = load_sheets()
     for p in problems:
         print("PROBLEM:", p)
     queries = {q["qid"]: q["query"] for q in load_queries()}
-    disagreements = []
-    pairs = defaultdict(list)
-    for (qid, pid), by_judge in sorted(grades.items()):
-        if qid not in CALIBRATION:
-            continue
-        g = {j: int(v["grade"]) for j, v in by_judge.items() if v["grade"]}
-        if len(g) < 3:
-            continue
-        for i, a in enumerate(JUDGES):
-            for b in JUDGES[i + 1:]:
-                pairs[(a, b)].append((g[a], g[b]))
-        if len(set(g.values())) > 1:
-            disagreements.append((qid, pid, g))
-    total = sum(1 for (q, _) in grades if q in CALIBRATION)
-    print(f"calibration rows fully graded: {len(pairs[(JUDGES[0], JUDGES[1])])}/{total}")
+    rows = {k: {j: int(v["grade"]) for j, v in by_judge.items() if v["grade"]}
+            for k, by_judge in sorted(grades.items()) if k[0] in CALIBRATION}
+    pairs = _calibration_pairs(rows)
+    done = sum(len(g) == 3 for g in rows.values())
+    print(f"calibration rows fully graded: {done}/{len(rows)}")
     for (a, b), ps in pairs.items():
         agree = sum(x == y for x, y in ps) / max(1, len(ps))
         print(f"  {a}-{b}: agreement {agree:.0%}, kappa {_fmt(kappa(ps))}")
+    disagreements = [(k, g) for k, g in rows.items() if len(g) == 3 and len(set(g.values())) > 1]
     print(f"\n{len(disagreements)} rows to discuss:")
-    for qid, pid, g in disagreements:
+    for (qid, pid), g in disagreements:
         print(f"  {qid} {pid}  {g}   ({queries.get(qid, '')[:60]})")
+    snapshot = calibration_snapshot_path()
+    if rows and done == len(rows) and (force or not snapshot.exists()):
+        with open(snapshot, "w") as f:
+            f.write("qid\tpid\t" + "\t".join(JUDGES) + "\n")
+            for (qid, pid), g in rows.items():
+                f.write(f"{qid}\t{pid}\t" + "\t".join(str(g[j]) for j in JUDGES) + "\n")
+        print(f"\npre-discussion grades saved -> {snapshot} (commit it before the meeting)")
 
 
 # -------------------------------------------------------------------------------- merge
@@ -184,7 +262,6 @@ def merge() -> None:
             print("PROBLEM:", p)
         sys.exit("Fix the problems above before merging.")
     pool = {(r["qid"], r["pid"]): r for r in read_csv(POOL)}
-    category = {q["qid"]: q["category"] for q in load_queries()}
 
     # existing adjudications are preserved across reruns
     adjudicated = {}
@@ -199,31 +276,28 @@ def merge() -> None:
                     adjudicated[(r["qid"], r["pid"])] = f
 
     final, to_adjudicate = {}, defaultdict(list)
-    pair_grades = defaultdict(list)          # (judgeA, judgeB) -> [(a, b)]
-    cat_grades = defaultdict(list)
+    pair_grades = defaultdict(list)          # double-judged rows: (judgeA, judgeB) -> [(a, b)]
     flags = []
     for key, row in pool.items():
         qid = key[0]
-        a, b, adj = assignment(qid)
+        judges = judges_for(qid)
         by_judge = grades.get(key, {})
-        g = {j: by_judge[j]["grade"] for j in judges_for(qid) if by_judge.get(j, {}).get("grade")}
+        g = {j: by_judge[j]["grade"] for j in judges if by_judge.get(j, {}).get("grade")}
         if any(v["flag"] for v in by_judge.values()):
             flags.append(key)
-        if a in g and b in g:
-            pair_grades[(a, b)].append((int(g[a]), int(g[b])))
-            cat_grades[category.get(qid, "?")].append((int(g[a]), int(g[b])))
-        if len(g) < len(judges_for(qid)):
+        if len(judges) == 2 and len(g) == 2:
+            pair_grades[judges].append(tuple(int(g[j]) for j in judges))
+        if len(g) < len(judges):
             continue                                       # not fully graded yet
         if key in adjudicated:
             final[key] = adjudicated[key]
             continue
         votes = Counter(g.values()).most_common()
         if votes[0][1] == len(g) or (len(g) == 3 and votes[0][1] >= 2):
-            final[key] = votes[0][0]                       # unanimous, or calibration majority
+            final[key] = votes[0][0]                       # single, unanimous, or majority
         else:
-            who = TIE_BREAKER if len(g) == 3 else adj
             notes = "; ".join(f"{j}: {v['notes']}" for j, v in by_judge.items() if v["notes"])
-            to_adjudicate[who].append(_sheet_row(
+            to_adjudicate[adjudicator(qid)].append(_sheet_row(
                 row, judge_notes=notes, final="",
                 grades=", ".join(f"{j}={v}" for j, v in g.items())))
 
@@ -248,25 +322,31 @@ def merge() -> None:
             who = ",".join(j for j, v in grades[key].items() if v["flag"])
             f.write(f"{key[0]}\t{key[1]}\t{who}\n")
 
-    # agreement report
+    # agreement report: double-judged rows + pre-discussion calibration grades
+    calib_pairs = _calibration_pairs(load_calibration_snapshot())
     def strict(ps):
         return [(int(x == 2), int(y == 2)) for x, y in ps]
-    all_pairs = [p for ps in pair_grades.values() for p in ps]
-    lines = ["# Inter-annotator agreement", "",
-             "Cohen's kappa between the two assigned judges, before adjudication.", "",
-             "| Scope | Rows | Agreement | Kappa (0/1/2) | Kappa (strict: 2 vs <2) |", "|---|---|---|---|---|"]
     def line(name, ps):
         agree = sum(x == y for x, y in ps) / max(1, len(ps))
         return f"| {name} | {len(ps)} | {agree:.1%} | {_fmt(kappa(ps))} | {_fmt(kappa(strict(ps)))} |"
-    lines.append(line("**all**", all_pairs))
-    for (a, b), ps in sorted(pair_grades.items()):
+    double = [p for ps in pair_grades.values() for p in ps]
+    calib = [p for ps in calib_pairs.values() for p in ps]
+    lines = ["# Inter-annotator agreement", "",
+             "Cohen's kappa on passages graded by more than one judge, before adjudication or discussion.",
+             "Double: one query per category graded by a pair. Calibration: all three judges, pairwise,",
+             "from `calibration_before.tsv`" + ("" if calib else " (not saved yet: run `make judge-calibration`)") + ".", "",
+             "| Scope | Pairs | Agreement | Kappa (0/1/2) | Kappa (strict: 2 vs <2) |", "|---|---|---|---|---|",
+             line("**all**", double + calib), line("double-judged", double), line("calibration", calib)]
+    by_pair = defaultdict(list)
+    for (a, b), ps in list(pair_grades.items()) + list(calib_pairs.items()):
+        by_pair[tuple(sorted((a, b), key=JUDGES.index))] += ps
+    for (a, b), ps in sorted(by_pair.items()):
         lines.append(line(f"{a} – {b}", ps))
-    for cat, ps in sorted(cat_grades.items()):
-        lines.append(line(f"category: {cat}", ps))
     (JUDGING_DIR / "agreement.md").write_text("\n".join(lines) + "\n")
 
     pending = sum(len(v) for v in to_adjudicate.values())
-    print(f"graded pairs: {len(all_pairs)}/{len(pool)}   kappa (all) = {_fmt(kappa(all_pairs))}")
+    print(f"agreement pairs: {len(double)} double + {len(calib)} calibration   "
+          f"kappa (all) = {_fmt(kappa(double + calib))}")
     print(f"final grades: {len(final)}/{len(pool)}   waiting for adjudication: {pending} "
           + str({j: len(v) for j, v in to_adjudicate.items() if v}))
     print(f"qrels: {len(complete)}/{len(by_query)} queries complete -> {QRELS}")
@@ -280,4 +360,4 @@ if __name__ == "__main__":
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     {"split": lambda: split(args.force), "status": status,
-     "calibration": calibration, "merge": merge}[args.command]()
+     "calibration": lambda: calibration(args.force), "merge": merge}[args.command]()
