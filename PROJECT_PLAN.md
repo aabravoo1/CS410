@@ -260,7 +260,7 @@ Defaults: `k1=1.2, b=0.75` until tuned.
 
 **Tuning** (on the dev split only, after Step 7 provides it):
 - Grid: `k1 ∈ {0.6, 0.9, 1.2, 1.5, 2.0}`, `b ∈ {0.3, 0.5, 0.75, 0.9}`.
-- Optimize MRR@10.
+- Optimize MRR@5.
 - Reuse `sweep_k1`/`sweep_b`/`plot_sweep` from `Assignment 1 MP1/CS410-MP1-code/experiment_task1.py` for the plots.
 - Expect a smaller b to work better, because our passages have nearly uniform length.
 
@@ -303,7 +303,7 @@ For each query:
 6. **Return** each component score (ŝ_bm25, ŝ_dense, A) for UI transparency.
 
 **Tuning** (dev split, `eval/tune.py`):
-- Grid: `λ ∈ {0, 0.1, …, 1.0}`, `γ ∈ {0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4}`. Maximize MRR@10; break ties with P@5.
+- Grid: `λ ∈ {0, 0.1, …, 1.0}`, `γ ∈ {0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4}`. Maximize MRR@5; break ties with P@5.
 - Report a λ×γ heatmap.
 - **Freeze the weights before touching the test split.**
 
@@ -340,10 +340,10 @@ For each query:
 - Freeze the queries **before** looking at any system output.
 
 ### 7b. Pooling (`eval/pool.py`, TREC-style, week 3 practical issues)
-1. For each query, take the union of the top-10 from all 4 runs, using untuned defaults for the first pool.
+1. For each query, take the union of the top-5 from all 4 runs, using untuned defaults for the first pool (617 passages).
 2. Deduplicate and shuffle so judges can't tell which system ranked what.
-3. Write `eval/pools/pool_round1.csv` with columns `qid, query, pid, source_tier, title, text, url, judge1, judge2, final`.
-4. This gives roughly 15–30 passages per query, about 1,200 judgments in total. Split the queries across the three members.
+3. Write `eval/pools/pool_round1.csv`, then split it into one sheet per judge, `eval/judging/<name>.csv`, with a `grade` column (`python -m visa_ir.eval.judging split`). Separate files avoid merge conflicts.
+4. This gives 6–16 passages per query. Each passage is graded by two judges (about 1,290 grades in total, about 430 per person).
 
 ### 7c. Grading guideline (write it in `eval/GUIDELINES.md` before anyone starts judging)
 - **2 = answers:** the passage states the rule or fact that answers the question, possibly with a condition.
@@ -360,7 +360,7 @@ For each query:
 
 ### 7e. Re-pooling
 - After tuning (Steps 4 and 6), run the tuned systems again.
-- Any top-10 passage that has not been judged goes to `pool_round2.csv` and gets judged the same way.
+- Any top-5 passage that has not been judged goes to `pool_round2.csv` and gets judged the same way.
 - Treat passages that were never judged as non-relevant, and say so in the report.
 
 Output: `eval/qrels.tsv` (`qid  0  pid  grade`, TREC format, compatible with `load_qrels` in MP1 `main.py`).
@@ -375,10 +375,10 @@ These follow the formula sheet. Write a unit test for each against a hand-comput
 
 **`precision_at_k(ranked, rel, k)`**
 - `|{top-k} ∩ rel| / k`, always dividing by k, as MP1 does.
-- Compute k ∈ {1, 3, 5, 10}.
+- Compute k ∈ {1, 3, 5}.
 
 **`reciprocal_rank(ranked, rel, cutoff=10)`**
-- `1/r` for the first relevant passage, or 0 if none in the top 10.
+- `1/r` for the first relevant passage, or 0 if none in the top 5. All metrics use cutoff 5, the pool depth, so no unjudged passage is counted.
 - MRR = the mean over queries. This needs new code; MP1 has none.
 
 **Secondary metrics**
@@ -392,7 +392,7 @@ These follow the formula sheet. Write a unit test for each against a hand-comput
 ### `eval/run_eval.py --split {dev,test} --runs bm25,dense,hybrid_noauth,hybrid_auth`
 - Write TREC run files to `eval/runs/<run>.<split>.trec` (`qid Q0 pid rank score run`).
 - Write per-query metric CSVs.
-- Write a summary table to `eval/results/summary_<split>.md`. Rows are runs; columns are P@1, P@3, P@5, P@10, MRR@10, nDCG@10 and Authority@5, under both strict and lenient relevance.
+- Write a summary table to `eval/results/summary_<split>.md`. Rows are runs; columns are P@1, P@3, P@5, MRR@5, nDCG@5 and Authority@5, under both strict and lenient relevance.
 - Write a per-category MRR table.
 
 ### `eval/significance.py`

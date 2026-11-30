@@ -3,8 +3,11 @@
 For each query, the top-`depth` passages of every system are unioned, de-duplicated, and shuffled
 (fixed seed) so judges cannot tell which system retrieved what. Passages already present in
 eval/qrels.tsv are skipped, so later rounds only contain new, unjudged passages.
+Depth 5 keeps the judging load manageable (~600 passages for 60 queries); metrics are therefore
+reported at cutoff 5 (P@1/3/5, MRR@5, nDCG@5). Judges grade copies of the pool made by
+`visa_ir.eval.judging split`, not the pool file itself.
 
-python -m visa_ir.eval.pool --round 1 [--depth 10]
+python -m visa_ir.eval.pool --round 1 [--depth 5]
 """
 import argparse
 import csv
@@ -15,8 +18,8 @@ from visa_ir.corpus import passage_map
 from visa_ir.eval.metrics import load_qrels
 from visa_ir.rank.systems import build_systems
 
-COLUMNS = ["qid", "query", "pid", "source_tier", "publisher", "title", "heading_path", "text",
-           "url", "judge1", "judge2", "final", "incorrect_or_outdated", "notes"]
+DEPTH = 5
+COLUMNS = ["qid", "query", "pid", "source_tier", "publisher", "title", "heading_path", "text", "url"]
 
 
 def load_queries(path=EVAL_DIR / "queries.tsv") -> list[dict]:
@@ -34,7 +37,7 @@ def write_trec(path, run: dict[str, list[tuple[str, float]]], name: str) -> None
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, default=1)
-    ap.add_argument("--depth", type=int, default=10)
+    ap.add_argument("--depth", type=int, default=DEPTH)
     args = ap.parse_args()
 
     queries = load_queries()
@@ -63,8 +66,7 @@ def main() -> None:
             rows.append({"qid": q["qid"], "query": q["query"], "pid": pid,
                          "source_tier": p["tier"], "publisher": p["publisher"], "title": p["title"],
                          "heading_path": p.get("heading_path") or "", "text": p["text"],
-                         "url": p["url"] + (p.get("anchor") or ""), "judge1": "", "judge2": "",
-                         "final": "", "incorrect_or_outdated": "", "notes": ""})
+                         "url": p["url"] + (p.get("anchor") or "")})
 
     out = EVAL_DIR / "pools" / f"pool_round{args.round}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -74,15 +74,18 @@ def authority_at_k(ranked: list[str], tiers: dict[str, str], k: int = 5) -> floa
 
 def evaluate(run: dict[str, list[str]], qrels: dict[str, dict[str, int]],
              tiers: dict[str, str] | None = None, threshold: int = 2,
-             ks: tuple[int, ...] = (1, 3, 5, 10)) -> dict[str, dict[str, float]]:
-    """Per-query metrics for every judged query in qrels (queries missing from the run score 0)."""
+             ks: tuple[int, ...] = (1, 3, 5), depth: int = 5) -> dict[str, dict[str, float]]:
+    """Per-query metrics for every judged query in qrels (queries missing from the run score 0).
+
+    `depth` should match the judging pool depth: below it, passages are unjudged, so metrics
+    are cut off there (RR@depth, AP@depth, nDCG@depth)."""
     out = {}
     for qid, grades in qrels.items():
-        ranked, rel = run.get(qid, []), relevant(grades, threshold)
+        ranked, rel = run.get(qid, [])[:depth], relevant(grades, threshold)
         m = {f"P@{k}": precision_at_k(ranked, rel, k) for k in ks}
-        m["RR@10"] = reciprocal_rank(ranked, rel, 10)
-        m["AP"] = average_precision(ranked, rel)
-        m["nDCG@10"] = ndcg_at_k(ranked, grades, 10)
+        m[f"RR@{depth}"] = reciprocal_rank(ranked, rel, depth)
+        m[f"AP@{depth}"] = average_precision(ranked, rel)
+        m[f"nDCG@{depth}"] = ndcg_at_k(ranked, grades, depth)
         if tiers is not None:
             m["Auth@5"] = authority_at_k(ranked, tiers, 5)
         out[qid] = m

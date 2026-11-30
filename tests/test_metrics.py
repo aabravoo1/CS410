@@ -39,10 +39,18 @@ def test_thresholds_and_evaluate():
     run = {"q1": RANKED}
     strict = M.evaluate(run, qrels, threshold=2)
     lenient = M.evaluate(run, qrels, threshold=1)
-    assert strict["q1"]["RR@10"] == pytest.approx(1 / 3)
-    assert lenient["q1"]["RR@10"] == 1.0
-    assert strict["q2"]["RR@10"] == 0.0                     # query missing from run scores 0
-    assert M.mean_metrics(strict)["RR@10"] == pytest.approx(1 / 6)
+    assert strict["q1"]["RR@5"] == pytest.approx(1 / 3)
+    assert lenient["q1"]["RR@5"] == 1.0
+    assert strict["q2"]["RR@5"] == 0.0                      # query missing from run scores 0
+    assert M.mean_metrics(strict)["RR@5"] == pytest.approx(1 / 6)
+    assert set(strict["q1"]) == {"P@1", "P@3", "P@5", "RR@5", "AP@5", "nDCG@5"}
+
+
+def test_evaluate_cuts_off_at_pool_depth():
+    run = {"q": ["a", "b", "c", "d", "e", "f"]}
+    qrels = {"q": {"f": 2}}                                  # relevant only below depth 5
+    assert M.evaluate(run, qrels, depth=5)["q"]["RR@5"] == 0.0
+    assert M.evaluate(run, qrels, depth=6)["q"]["RR@6"] == pytest.approx(1 / 6)
 
 
 def test_authority_at_k():
