@@ -25,6 +25,22 @@ SKIP_HEADINGS = re.compile(
     r"^(updates|footnotes?|resources|related resources|legal authorities|contact us|"
     r"share this page|on this page|table of contents|you might also be interested)\b", re.I)
 JUNK_LINE = re.compile(r"^(last\s+(reviewed|updated|modified)\b.*|back to top|print|share)$", re.I)
+TOC_LINE = re.compile(r"^(on this page|in this section|table of contents|jump to)\s*:?$", re.I)
+
+
+def _strip_toc(lines: list[str]) -> list[str]:
+    """Drop in-page tables of contents: an "On This Page:" line plus the short list items
+    that follow it. The real content after the list is kept."""
+    out, skipping = [], False
+    for line in lines:
+        if TOC_LINE.match(line):
+            skipping = True
+            continue
+        if skipping and line.startswith("- ") and len(line) <= 90:
+            continue
+        skipping = False
+        out.append(line)
+    return out
 UPDATED = re.compile(
     r"Last\s+(?:Reviewed/Updated|Reviewed|Updated|Modified)\s*:?\s*"
     r"(\d{1,2}/\d{1,2}/\d{2,4}|[A-Z][a-z]+\.? \d{1,2}, \d{4})")
@@ -87,7 +103,7 @@ def html_sections(html: str, selector: str | None) -> tuple[str, list[dict], str
     title = None
 
     def flush():
-        lines = [re.sub(r"\s*\[\d+\]", "", line) for line in buf]
+        lines = _strip_toc([re.sub(r"\s*\[\d+\]", "", line) for line in buf])
         text = "\n".join(line for line in lines if not JUNK_LINE.match(line)).strip()
         if text and not any(SKIP_HEADINGS.match(h) for _, h in path):
             sections.append({"heading_path": " > ".join(h for _, h in path), "text": text})

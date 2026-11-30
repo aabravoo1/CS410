@@ -28,3 +28,11 @@ def test_dedup_exact_and_near_within_source_only():
     kept, stats = dedup(ps)
     assert stats["exact"] == 1 and stats["near"] == 1
     assert {p["source_id"] for p in kept} == {"a", "b"}
+
+
+def test_strip_toc_keeps_content_after_list():
+    from visa_ir.preprocess.clean import _strip_toc
+    lines = ["On This Page:", "- Overview", "- Eligibility", "Your adviser can authorize a reduced load.",
+             "- This list item belongs to the content"]
+    assert _strip_toc(lines) == ["Your adviser can authorize a reduced load.",
+                                 "- This list item belongs to the content"]
