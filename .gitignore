@@ -11,7 +11,8 @@ data/raw/**/*.html
 data/raw/**/*.xml
 data/raw/**/*.json
 data/raw/**/*.pdf
-data/processed/
+data/processed/*
+!data/processed/passages.jsonl
 indexes/
 *.npy
 

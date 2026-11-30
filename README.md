@@ -22,7 +22,18 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-## Pipeline
+## Quick start (teammates)
+
+The corpus and evaluation queries are **frozen** (`eval/FROZEN.json`): relevance judgments refer to
+passage IDs. Use the committed `data/processed/passages.jsonl`; do not re-collect or re-preprocess.
+
+```bash
+make index embed  # build the inverted, Lucene and dense indexes from the frozen passages
+make check        # verify the data matches the freeze record
+make test
+```
+
+## Full pipeline (only when rebuilding the corpus)
 
 ```bash
 make collect      # fetch corpus into data/raw/ (cached; reruns are offline)

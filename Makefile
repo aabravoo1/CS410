@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 export PYTHONPATH := src
 
-.PHONY: all collect preprocess index embed pool test serve clean
+.PHONY: all collect preprocess index embed pool freeze check test serve clean
 
 all: collect preprocess index embed
 
@@ -21,6 +21,12 @@ embed:
 pool:
 	$(PY) -m visa_ir.eval.pool --round 1
 
+freeze:
+	$(PY) -m visa_ir.freeze
+
+check:
+	$(PY) -m visa_ir.freeze --check
+
 test:
 	$(PY) -m pytest -q
 
@@ -28,4 +34,4 @@ serve:
 	$(PY) -m uvicorn visa_ir.app.main:app --reload
 
 clean:
-	rm -rf data/processed indexes
+	rm -rf indexes data/processed/documents.jsonl

@@ -1,0 +1,8 @@
+{
+  "frozen_on": "2026-11-30",
+  "passages_sha256": "4b20ce65550edc317b35429d81c82e52e4517ee1b03a3ce2af7c022f280c16a0",
+  "queries_sha256": "36fa518419dcb42b80acd804aaeb580e1fca57f03fcfe4435f7667eebb0774ce",
+  "n_passages": 2346,
+  "n_queries": 60,
+  "embedding_model": "BAAI/bge-small-en-v1.5"
+}

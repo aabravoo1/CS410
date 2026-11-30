@@ -1,10 +1,13 @@
-"""Raw cache -> documents.jsonl -> passages.jsonl.   python -m visa_ir.preprocess.run"""
+"""Raw cache -> documents.jsonl -> passages.jsonl.   python -m visa_ir.preprocess.run [--force]"""
+import argparse
 import csv
 import hashlib
 import json
 import re
+import sys
 from collections import Counter
 
+from visa_ir import freeze
 from visa_ir.config import DOCUMENTS, EVAL_DIR, MANIFEST, PASSAGES, load_sources
 from visa_ir.preprocess import clean
 from visa_ir.preprocess.dedup import dedup
@@ -61,6 +64,10 @@ def _h(url: str) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true",
+                    help="overwrite frozen passages (invalidates existing judgments)")
+    force = ap.parse_args().force
     docs = build_documents()
     DOCUMENTS.parent.mkdir(parents=True, exist_ok=True)
     with open(DOCUMENTS, "w") as f:
@@ -72,9 +79,15 @@ def main() -> None:
     leaked = [p for p in passages if p.get("question_id") in heldout]
     passages = [p for p in passages if p.get("question_id") not in heldout]
     passages, stats = dedup(passages)
-    with open(PASSAGES, "w") as f:
-        for p in passages:
-            f.write(json.dumps(p) + "\n")
+    content = "".join(json.dumps(p) + "\n" for p in passages)
+    frozen = freeze.load()
+    if (frozen and not force
+            and hashlib.sha256(content.encode()).hexdigest() != frozen["passages_sha256"]):
+        sys.exit(f"Refusing to overwrite frozen passages: the rebuilt corpus differs from "
+                 f"eval/FROZEN.json (frozen on {frozen['frozen_on']}). Judgments refer to the "
+                 f"frozen passage IDs. Use the committed data/processed/passages.jsonl, or rerun "
+                 f"with --force and re-freeze (this invalidates existing judgments).")
+    PASSAGES.write_text(content)
 
     print(f"documents: {len(docs)}   passages: {len(passages)}   "
           f"dedup removed: exact={stats['exact']} near={stats['near']}   "
