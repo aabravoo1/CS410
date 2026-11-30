@@ -37,20 +37,24 @@ For each row you see a student question (`query`) and one retrieved passage (`te
 Step-by-step instructions: [`JUDGING.md`](JUDGING.md).
 
 1. **Pool:** the top 5 passages of each of the four systems, per query (617 passages for 60 queries).
-2. **One sheet per judge:** `eval/judging/<name>.csv`, containing only that judge's rows, with a
-   single `grade` column. Nobody edits anyone else's file, and nobody sees the other judge's grades.
-3. **Calibration:** all three judges grade the same 5 dev queries (Q05, Q26, Q37, Q46, Q52; rows
-   marked `calibration = yes`), then discuss disagreements and add clarifications to this file.
-   Final grade for these rows = majority vote; Andres breaks three-way ties.
-4. **Double judging:** every other query is graded by two judges in rotating pairs:
-   Q01–Q20 Gustavo + Andres, Q21–Q40 Andres + Amaan, Q41–Q60 Amaan + Gustavo.
-5. **Agreement:** `make judge-merge` computes Cohen's kappa between the two assigned judges
-   (overall, per pair, per category; graded 0/1/2 and strict 2-vs-rest) before adjudication,
-   in `eval/judging/agreement.md`.
-6. **Adjudication:** rows where the pair disagrees go to the third member's
-   `eval/judging/adjudicate_<name>.csv`, who fills `final`. Agreed rows get the agreed grade.
-7. **qrels:** final grades are exported to `eval/qrels.tsv` (`qid 0 pid grade`) for every query
+2. **One sheet per judge:** `eval/judging/<name>.csv`, containing only that judge's rows (at most
+   250 each), with a single `grade` column. Nobody edits anyone else's file or sees their grades.
+   Who grades which query is listed in `eval/judging/assignment.tsv`.
+3. **Calibration:** all three judges grade the same 3 dev queries (Q26 CPT, Q46 grace period, Q52
+   OPT; rows marked `calibration = yes`). `make judge-calibration` saves these grades to
+   `calibration_before.tsv` and lists disagreements; then we discuss and add clarifications to this
+   file. Final grade for these rows = majority vote; Andres breaks three-way ties.
+4. **Double judging (agreement sample):** one query from each of the other 8 categories (60
+   passages) is graded by two judges, rotating pairs. The third member adjudicates disagreements.
+5. **Single judging:** the remaining 49 queries are graded by one judge each, as in TREC. Loads are
+   balanced: Gustavo 248, Andres 242, Amaan 241 rows.
+6. **Agreement:** `make judge-merge` reports Cohen's kappa (graded 0/1/2 and strict 2-vs-rest) on
+   the double-judged rows plus the pre-discussion calibration grades (141 judge pairs), overall and
+   per pair, in `eval/judging/agreement.md`.
+7. **Adjudication:** disagreements go to `eval/judging/adjudicate_<name>.csv`; that person fills
+   `final`.
+8. **qrels:** final grades are exported to `eval/qrels.tsv` (`qid 0 pid grade`) for every query
    whose pooled passages all have a final grade. Unjudged passages count as non-relevant, so
    metrics are reported at cutoff 5 (P@1/3/5, MRR@5, nDCG@5).
-8. After tuning, a second pool (`pool_round2.csv`) contains only newly retrieved, unjudged
+9. After tuning, a second pool (`pool_round2.csv`) contains only newly retrieved, unjudged
    passages; it is split and judged the same way.

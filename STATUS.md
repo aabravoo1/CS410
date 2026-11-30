@@ -21,7 +21,7 @@ _Last updated: 2026-11-30 (data frozen; pool cut to depth 5; per-judge sheets re
 | Judging guidelines | Amaan | Done | `eval/GUIDELINES.md` |
 | Freeze record | Andres | Done | `eval/FROZEN.json` (SHA-256 of passages and queries); check with `make check` |
 | Judgment pool, round 1 | Amaan | Generated, **not judged** | Top 5 of each system: 617 passages (6–16 per query, mean 10.3) |
-| Judging sheets and merge script | Amaan / Andres | Done | One CSV per judge in `eval/judging/` (Gustavo 423, Andres 452, Amaan 411 rows); `make judge-merge` gives kappa, adjudication and qrels. Instructions: `eval/JUDGING.md` |
+| Judging sheets and merge script | Amaan / Andres | Done | One CSV per judge in `eval/judging/`, max 250 rows (Gustavo 248, Andres 242, Amaan 241). 3 calibration queries (all three judges), 8 double-judged (kappa), 49 single-judged. `make judge-merge` gives kappa, adjudication and qrels. Instructions: `eval/JUDGING.md` |
 | Relevance labels (qrels) | All | Not started | No labels exist yet; none were invented |
 | Tuning (k1, b, λ, γ) | Andres | Not started | Blocked on dev qrels |
 | Final evaluation and significance tests | Amaan | Not started | Blocked on qrels |
@@ -83,7 +83,7 @@ Judgments refer to passage IDs, so the passages and queries are frozen as of 202
 1. ~~Clean up and freeze the data~~ — done 2026-11-30.
 2. Each teammate: `git pull`, then `make index embed check`.
 3. Invite Gustavo and Amaan as collaborators; send them `eval/JUDGING.md`.
-4. Calibration: everyone grades the 5 calibration queries, `make judge-calibration`, meet and discuss.
+4. Calibration: everyone grades the 3 calibration queries; `make judge-calibration` (commit `calibration_before.tsv`); meet and discuss.
 5. Grade the rest; `make judge-merge`; adjudicate; rerun `make judge-merge` to export `eval/qrels.tsv`.
 6. Tune on dev; run pool round 2; judge it.
 7. Evaluate on test; run significance tests; error analysis; citation review.
@@ -112,7 +112,7 @@ Java/Lucene and Hugging Face print warnings on stderr. They are harmless. Append
 make test
 ```
 
-**Expect:** `35 passed`. The tests cover:
+**Expect:** `37 passed`. The tests cover:
 - identifier normalization;
 - sentence windowing and overlap;
 - dedup;
@@ -123,7 +123,7 @@ make test
 - TOC stripping;
 - BM25 parity with Lucene (skipped if indexes are not built);
 - the freeze record matching the checked-out data;
-- judging: sheet split, majority vote, adjudication, qrels export, rejection of edited rows.
+- judging: assignment within the 250-row limit, majority vote, adjudication, calibration snapshot, qrels export, rejection of edited rows.
 
 ### 2.2 Corpus collection
 
@@ -266,10 +266,11 @@ make pool        # regenerates eval/pools/pool_round1.csv (depth 5; skips pairs 
 make judge-status
 ```
 
-**Expect:** `pool round 1: 60 queries, 617 passages to judge (per query min=6 mean=10.3 max=16)`, then `0/423`, `0/452`, `0/411` graded for gustavo, andres, amaan.
+**Expect:** `pool round 1: 60 queries, 617 passages to judge (per query min=6 mean=10.3 max=16)`, then `0/248`, `0/242`, `0/241` graded for gustavo, andres, amaan.
 
 **Manual checks**
-- Open `eval/judging/andres.csv` in Excel or Google Sheets. The 52 rows with `calibration = yes` come first.
+- Open `eval/judging/andres.csv` in Excel or Google Sheets. The 27 rows with `calibration = yes` come first.
+- `eval/judging/assignment.tsv` lists 3 `calibration`, 8 `double` and 49 `single` queries.
 - Columns `grade`, `incorrect_or_outdated` and `notes` are empty. No cell starts with `-`, `=`, `+` or `@` (they would be read as formulas).
 - The `url` column opens with the text-fragment highlight.
 - `make judge-merge` on the empty sheets reports `final grades: 0/617` and writes an empty `eval/qrels.tsv`. Don't commit that run's output.

@@ -9,7 +9,7 @@ cd CS410
 ```
 If you already have it, run `git pull`.
 
-**2. Your sheet** is `eval/judging/<your name>.csv` (`gustavo.csv`, `andres.csv` or `amaan.csv`), about 410–450 rows.
+**2. Your sheet** is `eval/judging/<your name>.csv` (`gustavo.csv`, `andres.csv` or `amaan.csv`), about 240–250 rows.
 - **Edit only your own file.** That is why there are no merge conflicts.
 
 **3. Open it**
@@ -29,7 +29,7 @@ If you already have it, run `git pull`.
 - If unsure, choose the lower grade and add a note.
 - Full rules and examples: `eval/GUIDELINES.md`.
 
-**5. Calibration first.** Grade the rows with `calibration = yes` (5 queries at the top of your sheet), then push by **[DATE]**. We meet to compare grades, and you may update your calibration grades afterwards. Then grade the rest by **[DATE]**.
+**5. Calibration first.** Grade the rows with `calibration = yes` (3 queries, 27 rows, at the top of your sheet), then push by **[DATE]**. We meet to compare grades, and you may update your calibration grades afterwards. Then grade the rest by **[DATE]**.
 
 **6. Save and push** (as often as you like)
 ```bash
@@ -39,7 +39,7 @@ git commit -m "Relevance judgments"
 git push
 ```
 
-**7. Adjudication.** After the merge, you may get `eval/judging/adjudicate_<your name>.csv`. It lists rows where the other two judges disagreed. Fill `final` with 0, 1 or 2, then push the same way.
+**7. Adjudication.** After the merge, you may get `eval/judging/adjudicate_<your name>.csv`. It lists the few rows where two other judges disagreed. Fill `final` with 0, 1 or 2, then push the same way.
 
 ---
 

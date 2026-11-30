@@ -7,7 +7,9 @@
 | `GUIDELINES.md` | Relevance grading rules (0/1/2) and the double-judging process. |
 | `JUDGING.md` | Step-by-step judging instructions (send this to the judges). |
 | `pools/pool_round1.csv` | Round-1 judgment pool: union of the top-5 of all four untuned systems (617 passages), shuffled. Not edited directly. |
-| `judging/<name>.csv` | One sheet per judge (`gustavo`, `andres`, `amaan`), created by `python -m visa_ir.eval.judging split`. Each judge edits only their own. |
+| `judging/<name>.csv` | One sheet per judge (`gustavo`, `andres`, `amaan`), at most 250 rows each, created by `python -m visa_ir.eval.judging split`. Each judge edits only their own. |
+| `judging/assignment.tsv` | Who grades each query: `calibration` (all three), `double` (a pair, for kappa) or `single`. |
+| `judging/calibration_before.tsv` | Created by `make judge-calibration`: calibration grades before the discussion (used for kappa). |
 | `judging/adjudicate_<name>.csv` | Created by `make judge-merge`: disagreements for that person to resolve (`final`). |
 | `judging/agreement.md`, `judging/flags.tsv` | Created by `make judge-merge`: Cohen's kappa report; passages flagged incorrect/outdated. |
 | `runs/*.round1.trec` | TREC run files that produced the round-1 pool. |

@@ -343,7 +343,7 @@ For each query:
 1. For each query, take the union of the top-5 from all 4 runs, using untuned defaults for the first pool (617 passages).
 2. Deduplicate and shuffle so judges can't tell which system ranked what.
 3. Write `eval/pools/pool_round1.csv`, then split it into one sheet per judge, `eval/judging/<name>.csv`, with a `grade` column (`python -m visa_ir.eval.judging split`). Separate files avoid merge conflicts.
-4. This gives 6–16 passages per query. Each passage is graded by two judges (about 1,290 grades in total, about 430 per person).
+4. This gives 6–16 passages per query. Each judge grades at most 250 rows: most queries are single-judged, and a sample is double-judged for agreement (7d).
 
 ### 7c. Grading guideline (write it in `eval/GUIDELINES.md` before anyone starts judging)
 - **2 = answers:** the passage states the rule or fact that answers the question, possibly with a condition.
@@ -353,10 +353,11 @@ For each query:
 - Add a separate checkbox, `incorrect_or_outdated`, used for the citation review.
 
 ### 7d. Agreement
-- Each query gets 2 judges, rotating pairs.
-- Compute Cohen's kappa with `sklearn.metrics.cohen_kappa_score`, overall and per category, and report it.
-- The third member resolves disagreements, and that decision goes into `final`.
-- Run a calibration session on 5 queries before splitting up the work.
+- Budget: at most 250 rows per judge (`eval/judging/assignment.tsv`).
+- Calibration: all three judges grade 3 dev queries before splitting up the work; their pre-discussion grades are kept for kappa. Final = majority vote.
+- Double judging: one query per remaining category (8 queries, 60 passages) gets 2 judges, rotating pairs. The third member resolves disagreements.
+- Single judging: the other 49 queries get one judge each (TREC practice); state this in the report.
+- Compute Cohen's kappa with `sklearn.metrics.cohen_kappa_score` on all multi-judged pairs (141), overall and per pair, and report it.
 
 ### 7e. Re-pooling
 - After tuning (Steps 4 and 6), run the tuned systems again.
