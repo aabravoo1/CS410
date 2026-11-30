@@ -1,6 +1,6 @@
 # Project Status & Manual Testing Guide
 
-_Last updated: 2026-11-17 (end of plan weeks 1–2). Update this file whenever a milestone lands._
+_Last updated: 2026-11-30 (data cleaned up and frozen; judging can start). Update this file whenever a milestone lands._
 
 ## 1. Current state
 
@@ -10,16 +10,17 @@ _Last updated: 2026-11-17 (end of plan weeks 1–2). Update this file whenever a
 |---|---|---|---|
 | Repo scaffold, environment | Andres | Done | `requirements.txt` pinned; Python 3.10+ and JDK 21+ |
 | Corpus collection | Gustavo | Done | 216 cached sources; see the source table below |
-| Cleaning, segmentation, dedup | Gustavo | Done | 2,355 passages; deterministic (identical output on rerun) |
-| Tokenizer and inverted index | Gustavo | Done | 4,845 terms, 152,956 postings, avgdl 107.4 tokens |
+| Cleaning, segmentation, dedup | Gustavo | Done, **frozen** | 2,346 passages; deterministic; `data/processed/passages.jsonl` committed |
+| Tokenizer and inverted index | Gustavo | Done | 4,845 terms, 152,732 postings, avgdl 107.7 tokens |
 | Lucene reference index | Gustavo | Done | Used for the BM25 parity check |
-| BM25 | Andres | Done (untuned) | k1 = 1.2, b = 0.75; parity with Lucene: overlap@10 = 0.975, top-1 agreement = 98.3% (60 queries) |
-| Dense retrieval | Andres | Done | `BAAI/bge-small-en-v1.5`, 384-d, ~11 s to embed on Apple MPS |
+| BM25 | Andres | Done (untuned) | k1 = 1.2, b = 0.75; parity with Lucene: overlap@10 = 0.973, top-1 agreement = 98.3% (60 queries) |
+| Dense retrieval | Andres | Done | `BAAI/bge-small-en-v1.5`, 384-d, ~13 s to embed on Apple MPS |
 | Hybrid authority-aware ranker | Andres | Done (untuned) | λ = 0.5, γ = 0.2; tuning needs dev labels |
 | Metrics | Amaan | Done | P@k, MRR@10, AP, nDCG@10, Authority@k (unit-tested) |
-| Query set | Amaan | **Draft** | 60 queries, 11 categories, 20 dev / 40 test; needs team review and freeze |
+| Query set | Amaan | Done, **frozen** | 60 queries, 11 categories, 20 dev / 40 test; frozen 2026-11-30 |
 | Judging guidelines | Amaan | Done | `eval/GUIDELINES.md` |
-| Judgment pool, round 1 | Amaan | Generated, **not judged** | 1,197 passages (12–29 per query, mean 19.9) |
+| Freeze record | Andres | Done | `eval/FROZEN.json` (SHA-256 of passages and queries); check with `make check` |
+| Judgment pool, round 1 | Amaan | Generated, **not judged** | 1,195 passages (12–29 per query, mean 19.9), built from the frozen data |
 | Relevance labels (qrels) | All | Not started | No labels exist yet; none were invented |
 | Tuning (k1, b, λ, γ) | Andres | Not started | Blocked on dev qrels |
 | Final evaluation and significance tests | Amaan | Not started | Blocked on qrels |
@@ -35,10 +36,11 @@ _Last updated: 2026-11-17 (end of plan weeks 1–2). Update this file whenever a
 | federal | USCIS (OPT, STEM OPT, cap-gap, I-765, Policy Manual Vol. 2 Part F ch. 1–9) | 19 | 257 | Internet Archive snapshots |
 | federal | SEVP Study in the States | 60 | 246 | Internet Archive snapshots |
 | federal | State Dept student visa page | 1 | 22 | Internet Archive snapshot |
-| university | UIUC, USC, Purdue, UW, UT Austin | 33 / 23 / 14 / 40 / 15 | 207 / 362 / 279 / 226 / 175 | Live fetch |
+| university | UIUC, USC, Purdue, UW, UT Austin | 33 / 23 / 14 / 40 / 15 | 207 / 362 / 279 / 217 / 175 | Live fetch |
 | community | Travel, Expatriates and Law Stack Exchange | 916 questions, 332 kept answers | 479 | Stack Exchange API |
 
-- Deduplication removed 142 exact and 49 near-duplicate passages.
+- Deduplication removed 141 exact and 49 near-duplicate passages.
+- In-page tables of contents ("On This Page:" plus their link lists) are stripped; the content after them is kept.
 - 38 passages from the 25 Stack Exchange threads used as test queries were held out of the corpus.
 - Median passage length is 158 words; the maximum is 220.
 
@@ -46,35 +48,39 @@ _Last updated: 2026-11-17 (end of plan weeks 1–2). Update this file whenever a
 
 | System | Authority@5 (official share of top 5) | Forum answer at rank 1 |
 |---|---|---|
-| bm25 | 0.627 | 36.7% |
+| bm25 | 0.627 | 38.3% |
 | dense | 0.783 | 26.7% |
 | hybrid_noauth | 0.733 | 31.7% |
 | hybrid_auth | 0.907 | 10.0% |
 
-Mean top-10 overlap: bm25 vs dense 0.283, bm25 vs hybrid_auth 0.512, dense vs hybrid_auth 0.528.
+Mean top-10 overlap: bm25 vs dense 0.285, bm25 vs hybrid_auth 0.513, dense vs hybrid_auth 0.530.
 
 None of this measures relevance. It needs qrels.
 
 ### Repository
-- 14 commits on `main`, authored by Andres Bravo. **There is no remote yet; nothing has been pushed.**
-- Large or regenerable artifacts are gitignored: raw HTML/XML/JSON/PDF, `data/processed/`, `indexes/`.
-  - `data/raw/manifest.jsonl` is committed, so collection can be redone.
-  - `eval/pools/pool_round1.csv` is committed, so judging can start immediately.
+- GitHub: https://github.com/aabravoo1/CS410, branch `main`, all commits authored by Andres Bravo.
+- Committed data: `data/processed/passages.jsonl` (the frozen corpus), `eval/FROZEN.json`, `eval/pools/pool_round1.csv`, `data/raw/manifest.jsonl`.
+- Gitignored (regenerable): raw HTML/XML/JSON/PDF, `data/processed/documents.jsonl`, `indexes/`.
+
+### The freeze (read before changing data)
+Judgments refer to passage IDs, so the passages and queries are frozen as of 2026-11-30.
+- **Teammates do not run `make collect` or `make preprocess`.** Live pages change, so a fresh crawl would produce different passages. Use the committed `passages.jsonl` and run only `make index embed`.
+- `make check` verifies that `passages.jsonl` and `queries.tsv` match `eval/FROZEN.json`.
+- `make preprocess` refuses to overwrite frozen passages if the result differs. Override with `.venv/bin/python -m visa_ir.preprocess.run --force`, then `make freeze`, only if the team agrees to throw away existing judgments.
 
 ### Known issues / open decisions
-1. **18 table-of-contents passages** (text starting "On This Page…", mostly from UW pages) are indexed as content.
-   - Fix this in `preprocess/clean.py` *before* freezing the query set. Regenerating passages changes passage IDs, which invalidates the round-1 pool, so do both together.
+1. ~~18 table-of-contents passages~~ — **fixed 2026-11-30** (TOC blocks stripped before the freeze).
 2. **7 seed pages have no Internet Archive snapshot:**
    - USCIS Policy Manual Part F ch. 10–12 (likely "Reserved");
    - SEVP `full-course-of-study`, `obtaining-social-security-number`, `students-and-the-form-i-983`, `employers-and-the-form-i-983`.
-   - Option: save them manually from a browser (see PROJECT_PLAN.md §1b).
+   - Left out of the frozen corpus; adding them now would break the freeze.
 3. **NYU and UMich were replaced by UW and UT Austin.** Both block scripted access and have sparse snapshots.
 4. **Some casual queries still rank forum answers first**, e.g. Q37, a cap-gap question. Expected before tuning; revisit after γ is tuned.
 5. **Snapshot staleness.** Federal pages are Oct–Nov 2026 snapshots and may lag the live sites.
 
 ### Next steps (in order)
-1. Team review of `eval/queries.tsv`; fix known issue 1; freeze the queries.
-2. Rebuild: `make preprocess index embed pool`.
+1. ~~Clean up and freeze the data~~ — done 2026-11-30.
+2. Each teammate: `git pull`, then `make index embed check`.
 3. Calibration session on 5 queries.
 4. Double-judge the pool; compute kappa; adjudicate; export `eval/qrels.tsv`.
 5. Tune on dev; run pool round 2; judge it.
@@ -85,7 +91,7 @@ None of this measures relevance. It needs qrels.
 
 ## 2. Manual testing guide
 
-All commands run from the project root. Expected values are the ones observed on 2026-11-17. If the corpus or queries change, counts will differ; behavior should not.
+All commands run from the project root. Expected values are the ones observed on 2026-11-30, after the freeze. If the corpus or queries change, counts will differ; behavior should not.
 
 ### 2.0 Prerequisites
 
@@ -104,7 +110,7 @@ Java/Lucene and Hugging Face print warnings on stderr. They are harmless. Append
 make test
 ```
 
-**Expect:** `28 passed`. The tests cover:
+**Expect:** `30 passed`. The tests cover:
 - identifier normalization;
 - sentence windowing and overlap;
 - dedup;
@@ -112,11 +118,15 @@ make test
 - BM25 against hand-computed scores;
 - every metric against hand-computed values;
 - the authority prior and hybrid fusion;
-- BM25 parity with Lucene (this one is skipped if indexes are not built).
+- TOC stripping;
+- BM25 parity with Lucene (skipped if indexes are not built);
+- the freeze record matching the checked-out data.
 
 ### 2.2 Corpus collection
 
-**Fresh clone** (needs network; about 20 minutes because of politeness delays and Internet Archive lookups):
+**Teammates skip this section** (see *The freeze*). It only applies if the team decides to rebuild the corpus.
+
+**Fresh collection** (needs network; about 20 minutes because of politeness delays and Internet Archive lookups):
 
 ```bash
 make collect
@@ -136,18 +146,19 @@ make collect
 - Open `data/raw/manifest.jsonl`. Every row has `url`, `fetched_from` (`live|wayback|api`), `snapshot_ts` for Wayback rows, and a `sha256`.
 - Pick a Wayback row and open `https://web.archive.org/web/<snapshot_ts>/<url>` in a browser. It should show the same page.
 
-### 2.3 Preprocessing
+### 2.3 Preprocessing and the freeze check
 
 ```bash
-make preprocess
+make check        # expect: OK: data matches the freeze record
+make preprocess   # only on a machine that has the raw cache (data/raw)
 ```
 
 **Expect:**
 ```
-documents: 534   passages: 2355   dedup removed: exact=142 near=49   held-out SE passages removed: 38
+documents: 534   passages: 2346   dedup removed: exact=141 near=49   held-out SE passages removed: 38
 ```
 
-**Determinism:** run it twice and compare hashes with `shasum data/processed/passages.jsonl`. The hashes must be identical.
+**Determinism:** on the machine with the original cache, `make preprocess` rebuilds a byte-identical `passages.jsonl`, so the freeze guard passes silently.
 
 **Spot-check 10 random passages:**
 ```bash
@@ -161,7 +172,7 @@ for p in random.sample(ps, 10):
 ```
 
 Pass criteria:
-- the text is real content (no menus, cookie banners or footers, except the known TOC issue);
+- the text is real content (no menus, cookie banners, footers or "On This Page" lists);
 - the heading path makes sense;
 - regulation passages have a `cite` like `8 CFR 214.2(f)(10)(i)`.
 
@@ -183,8 +194,8 @@ make index
 ```
 
 **Expect:**
-- `inverted index: N=2355 vocab=4845 postings=152956 avgdl=107.4`
-- `{'n': 60, 'overlap@10': 0.975, 'top1_agreement': 0.983..., 'min_overlap': 0.9}`
+- `inverted index: N=2346 vocab=4845 postings=152732 avgdl=107.7`
+- `{'n': 60, 'overlap@10': 0.973, 'top1_agreement': 0.983..., 'min_overlap': 0.9}`
 
 Parity must be ≥ 0.8. Our scores differ from Lucene's by design, because the IDF formulas differ; the rankings should not.
 
@@ -201,7 +212,7 @@ Parity must be ≥ 0.8. Our scores differ from Lucene's by design, because the I
 make embed
 ```
 
-**Expect:** `dense: (2355, 384) on mps:0`, or `cpu`/`cuda` on other machines. The first run downloads the model (~130 MB).
+**Expect:** `dense: (2346, 384) on mps:0`, or `cpu`/`cuda` on other machines. The first run downloads the model (~130 MB).
 
 ### 2.6 Interactive search (main manual test)
 
@@ -222,13 +233,13 @@ Each result shows:
 
 | # | Query | What to look for |
 |---|---|---|
-| 1 | `lost my job on opt what now` | **Vocabulary mismatch.** BM25's top hit is an unrelated on-campus TOC page. Dense finds OPT FAQ content and the "90 cumulative days of unemployment" rule. hybrid_auth puts university OPT-status pages first. |
+| 1 | `lost my job on opt what now` | **Vocabulary mismatch.** BM25's top 3 are unrelated forum answers about job searches. Dense finds OPT FAQ content and the "90 cumulative days of unemployment" rule. hybrid_auth puts university OPT-status pages first. |
 | 2 | `I-983 training plan` | **Identifier query.** BM25 rank 1 is `8 CFR 214.2(f)(10)(ii)(C)(7)` (Training Plan for STEM OPT Students, Form I-983). |
 | 3 | `how many hours can i work on campus` | All systems should surface "20 hours per week during the semester". With `--explain`, the top USC passage has bm25_norm = 1.00, dense_norm = 1.00, authority = 0.70. |
 | 4 | `What is the maximum period of unemployment permitted during post-completion OPT?` | **Formal query.** Dense rank 1 is the USCIS "Unemployment Limits" passage; BM25 misses it. Both hybrids show that passage plus 8 CFR 214.2(f)(10)(ii)(D) in the top 3. |
 | 5 | `cpt 1st yr? can i do cpt in my first year` | **Casual query.** Dense/hybrid_noauth rank a Stack Exchange answer first. hybrid_auth replaces it with UW "CPT Eligibility" (the authority effect). |
 | 6 | `h1b got picked but opt ends in june can i keep working` | **Known weak spot** (cap-gap). Forum answers dominate all systems; the UIUC cap-gap FAQ appears around rank 3. |
-| 7 | `8 CFR 214.2(f)(9)(i)` (with `--ranker bm25`) | A citation as the query returns (f)(9) regulation paragraphs at ranks 1–2, with `8 CFR 214.2(f)(9)(i)` (on-campus employment) at rank 2. |
+| 7 | `8 CFR 214.2(f)(9)(i)` (with `--ranker bm25`) | A citation as the query returns (f)(9) regulation paragraphs at ranks 1–3; `8 CFR 214.2(f)(9)(i)` (on-campus employment) is at ranks 2 and 3. |
 
 **Authority sweep:** run query 5 with `--ranker hybrid_auth --gamma 0`, then `0.2`, then `0.5`.
 
@@ -248,9 +259,10 @@ For 5 results from §2.6, copy the printed link into a browser.
 
 ```bash
 make pool        # regenerates eval/pools/pool_round1.csv (skips pairs already in eval/qrels.tsv)
+                 # judges should work from the committed CSV, not a regenerated one
 ```
 
-**Expect:** `pool round 1: 60 queries, 1197 passages to judge (per query min=12 mean=19.9 max=29)`.
+**Expect:** `pool round 1: 60 queries, 1195 passages to judge (per query min=12 mean=19.9 max=29)`.
 
 **Manual checks**
 - Open the CSV in Excel or Google Sheets. Rows are grouped by `qid` and shuffled within each query.
@@ -282,7 +294,9 @@ print(mean_metrics(evaluate(run, qrels)))
 | Symptom | Fix |
 |---|---|
 | `JavaException` / `No JVM` | Install JDK 21+ and make sure `java -version` works in the same shell |
-| `FileNotFoundError: .../passages.jsonl` or `inverted.pkl` | Run `make preprocess index embed` in order |
+| `FileNotFoundError: inverted.pkl` or `dense_bge_small.npy` | Run `make index embed` |
+| `Refusing to overwrite frozen passages` | Expected: use the committed `passages.jsonl` (`git checkout data/processed/passages.jsonl`) |
+| `make check` fails | Your `passages.jsonl` or `queries.tsv` differs from the frozen version: `git checkout` both files |
 | `ModuleNotFoundError: visa_ir` | `.venv/bin/pip install -e . --no-deps`, or prefix with `PYTHONPATH=src` |
 | Collection 403/429 errors | Wait and rerun; cached pages are not refetched. Federal sites are fetched via the Internet Archive on purpose |
 | Search results differ from §2.6 | Expected if the corpus, queries or parameters changed. Check the counts in §2.3–2.4 first |
