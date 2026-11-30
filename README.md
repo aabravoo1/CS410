@@ -41,6 +41,7 @@ make preprocess   # clean, segment, dedup -> data/processed/passages.jsonl
 make index        # inverted index (indexes/inverted.pkl) + Lucene index (indexes/lucene/)
 make embed        # dense passage embeddings (indexes/dense_bge_small.npy)
 make pool         # judgment pool for relevance labeling (eval/pools/)
+make judge-merge  # combine the judges' sheets: kappa, adjudication, eval/qrels.tsv
 make test         # unit tests
 ```
 
@@ -62,8 +63,8 @@ src/visa_ir/preprocess/  HTML cleaning, passage segmentation, de-duplication
 src/visa_ir/text.py      shared tokenizer (identifier normalization + Lucene analyzer)
 src/visa_ir/index/       inverted index, Lucene index
 src/visa_ir/rank/        BM25, dense retrieval, authority prior, hybrid ranker
-src/visa_ir/eval/        metrics, pooling
-eval/                    queries, judging guidelines, pools, qrels
+src/visa_ir/eval/        metrics, pooling, judging (per-judge sheets, merge)
+eval/                    queries, judging guidelines and instructions, pools, judging sheets, qrels
 tests/                   unit tests
 ```
 

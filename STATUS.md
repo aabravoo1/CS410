@@ -1,6 +1,6 @@
 # Project Status & Manual Testing Guide
 
-_Last updated: 2026-11-30 (data cleaned up and frozen; judging can start). Update this file whenever a milestone lands._
+_Last updated: 2026-11-30 (data frozen; pool cut to depth 5; per-judge sheets ready). Update this file whenever a milestone lands._
 
 ## 1. Current state
 
@@ -16,11 +16,12 @@ _Last updated: 2026-11-30 (data cleaned up and frozen; judging can start). Updat
 | BM25 | Andres | Done (untuned) | k1 = 1.2, b = 0.75; parity with Lucene: overlap@10 = 0.973, top-1 agreement = 98.3% (60 queries) |
 | Dense retrieval | Andres | Done | `BAAI/bge-small-en-v1.5`, 384-d, ~13 s to embed on Apple MPS |
 | Hybrid authority-aware ranker | Andres | Done (untuned) | λ = 0.5, γ = 0.2; tuning needs dev labels |
-| Metrics | Amaan | Done | P@k, MRR@10, AP, nDCG@10, Authority@k (unit-tested) |
+| Metrics | Amaan | Done | P@1/3/5, MRR@5, AP@5, nDCG@5, Authority@5 (unit-tested); cutoff 5 = pool depth |
 | Query set | Amaan | Done, **frozen** | 60 queries, 11 categories, 20 dev / 40 test; frozen 2026-11-30 |
 | Judging guidelines | Amaan | Done | `eval/GUIDELINES.md` |
 | Freeze record | Andres | Done | `eval/FROZEN.json` (SHA-256 of passages and queries); check with `make check` |
-| Judgment pool, round 1 | Amaan | Generated, **not judged** | 1,195 passages (12–29 per query, mean 19.9), built from the frozen data |
+| Judgment pool, round 1 | Amaan | Generated, **not judged** | Top 5 of each system: 617 passages (6–16 per query, mean 10.3) |
+| Judging sheets and merge script | Amaan / Andres | Done | One CSV per judge in `eval/judging/` (Gustavo 423, Andres 452, Amaan 411 rows); `make judge-merge` gives kappa, adjudication and qrels. Instructions: `eval/JUDGING.md` |
 | Relevance labels (qrels) | All | Not started | No labels exist yet; none were invented |
 | Tuning (k1, b, λ, γ) | Andres | Not started | Blocked on dev qrels |
 | Final evaluation and significance tests | Amaan | Not started | Blocked on qrels |
@@ -59,7 +60,7 @@ None of this measures relevance. It needs qrels.
 
 ### Repository
 - GitHub: https://github.com/aabravoo1/CS410, branch `main`, all commits authored by Andres Bravo.
-- Committed data: `data/processed/passages.jsonl` (the frozen corpus), `eval/FROZEN.json`, `eval/pools/pool_round1.csv`, `data/raw/manifest.jsonl`.
+- Committed data: `data/processed/passages.jsonl` (the frozen corpus), `eval/FROZEN.json`, `eval/pools/pool_round1.csv`, `eval/judging/*.csv`, `data/raw/manifest.jsonl`.
 - Gitignored (regenerable): raw HTML/XML/JSON/PDF, `data/processed/documents.jsonl`, `indexes/`.
 
 ### The freeze (read before changing data)
@@ -81,11 +82,12 @@ Judgments refer to passage IDs, so the passages and queries are frozen as of 202
 ### Next steps (in order)
 1. ~~Clean up and freeze the data~~ — done 2026-11-30.
 2. Each teammate: `git pull`, then `make index embed check`.
-3. Calibration session on 5 queries.
-4. Double-judge the pool; compute kappa; adjudicate; export `eval/qrels.tsv`.
-5. Tune on dev; run pool round 2; judge it.
-6. Evaluate on test; run significance tests; error analysis; citation review.
-7. Web interface; final report; demo video.
+3. Invite Gustavo and Amaan as collaborators; send them `eval/JUDGING.md`.
+4. Calibration: everyone grades the 5 calibration queries, `make judge-calibration`, meet and discuss.
+5. Grade the rest; `make judge-merge`; adjudicate; rerun `make judge-merge` to export `eval/qrels.tsv`.
+6. Tune on dev; run pool round 2; judge it.
+7. Evaluate on test; run significance tests; error analysis; citation review.
+8. Web interface; final report; demo video.
 
 ---
 
@@ -110,7 +112,7 @@ Java/Lucene and Hugging Face print warnings on stderr. They are harmless. Append
 make test
 ```
 
-**Expect:** `30 passed`. The tests cover:
+**Expect:** `35 passed`. The tests cover:
 - identifier normalization;
 - sentence windowing and overlap;
 - dedup;
@@ -120,7 +122,8 @@ make test
 - the authority prior and hybrid fusion;
 - TOC stripping;
 - BM25 parity with Lucene (skipped if indexes are not built);
-- the freeze record matching the checked-out data.
+- the freeze record matching the checked-out data;
+- judging: sheet split, majority vote, adjudication, qrels export, rejection of edited rows.
 
 ### 2.2 Corpus collection
 
@@ -258,16 +261,18 @@ For 5 results from §2.6, copy the printed link into a browser.
 ### 2.8 Judgment pool and labeling workflow
 
 ```bash
-make pool        # regenerates eval/pools/pool_round1.csv (skips pairs already in eval/qrels.tsv)
-                 # judges should work from the committed CSV, not a regenerated one
+make pool        # regenerates eval/pools/pool_round1.csv (depth 5; skips pairs already in eval/qrels.tsv)
+                 # do not rerun after judging starts: the sheets are built from the committed pool
+make judge-status
 ```
 
-**Expect:** `pool round 1: 60 queries, 1195 passages to judge (per query min=12 mean=19.9 max=29)`.
+**Expect:** `pool round 1: 60 queries, 617 passages to judge (per query min=6 mean=10.3 max=16)`, then `0/423`, `0/452`, `0/411` graded for gustavo, andres, amaan.
 
 **Manual checks**
-- Open the CSV in Excel or Google Sheets. Rows are grouped by `qid` and shuffled within each query.
-- Columns `judge1`, `judge2`, `final`, `incorrect_or_outdated` and `notes` are empty.
+- Open `eval/judging/andres.csv` in Excel or Google Sheets. The 52 rows with `calibration = yes` come first.
+- Columns `grade`, `incorrect_or_outdated` and `notes` are empty. No cell starts with `-`, `=`, `+` or `@` (they would be read as formulas).
 - The `url` column opens with the text-fragment highlight.
+- `make judge-merge` on the empty sheets reports `final grades: 0/617` and writes an empty `eval/qrels.tsv`. Don't commit that run's output.
 - `eval/runs/*.round1.trec` files exist (TREC format: `qid Q0 pid rank score run`).
 
 **Dry run of the labeling → metrics path** (writes only to `/tmp`):
@@ -283,7 +288,7 @@ print(mean_metrics(evaluate(run, qrels)))
 "
 ```
 
-**Expect:** `RR@10 = 0.333`, `P@1 = 0`, `P@3 = 0.333`, `P@5 = 0.2`. This only checks the plumbing; the labels are fake and must never be committed.
+**Expect:** `RR@5 = 0.333`, `P@1 = 0`, `P@3 = 0.333`, `P@5 = 0.2`. This only checks the plumbing; the labels are fake and must never be committed.
 
 ### 2.9 Not testable yet
 - **Web UI.** Use §2.6 until FastAPI is built.

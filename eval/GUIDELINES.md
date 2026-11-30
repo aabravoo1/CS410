@@ -34,15 +34,23 @@ For each row you see a student question (`query`) and one retrieved passage (`te
 
 ## Process
 
-1. **Calibration:** all three judges grade the same 5 queries, then discuss disagreements and add
-   clarifications to this file.
-2. **Double judging:** every query is graded by two judges (rotating pairs: Gustavo + Andres,
-   Andres + Amaan, Amaan + Gustavo). Fill `judge1` / `judge2` with 0, 1 or 2.
-3. **Agreement:** compute Cohen's kappa (`sklearn.metrics.cohen_kappa_score`) on judge1 vs judge2,
-   overall and per category, before adjudication.
-4. **Adjudication:** the third member resolves disagreements and writes `final`. Rows where both
-   judges agree get `final` = their grade.
-5. `final` grades are exported to `eval/qrels.tsv` (`qid 0 pid grade`). Unjudged passages count as
-   non-relevant.
-6. After tuning, a second pool (`pool_round2.csv`) contains only newly retrieved, unjudged
-   passages; judge it the same way.
+Step-by-step instructions: [`JUDGING.md`](JUDGING.md).
+
+1. **Pool:** the top 5 passages of each of the four systems, per query (617 passages for 60 queries).
+2. **One sheet per judge:** `eval/judging/<name>.csv`, containing only that judge's rows, with a
+   single `grade` column. Nobody edits anyone else's file, and nobody sees the other judge's grades.
+3. **Calibration:** all three judges grade the same 5 dev queries (Q05, Q26, Q37, Q46, Q52; rows
+   marked `calibration = yes`), then discuss disagreements and add clarifications to this file.
+   Final grade for these rows = majority vote; Andres breaks three-way ties.
+4. **Double judging:** every other query is graded by two judges in rotating pairs:
+   Q01–Q20 Gustavo + Andres, Q21–Q40 Andres + Amaan, Q41–Q60 Amaan + Gustavo.
+5. **Agreement:** `make judge-merge` computes Cohen's kappa between the two assigned judges
+   (overall, per pair, per category; graded 0/1/2 and strict 2-vs-rest) before adjudication,
+   in `eval/judging/agreement.md`.
+6. **Adjudication:** rows where the pair disagrees go to the third member's
+   `eval/judging/adjudicate_<name>.csv`, who fills `final`. Agreed rows get the agreed grade.
+7. **qrels:** final grades are exported to `eval/qrels.tsv` (`qid 0 pid grade`) for every query
+   whose pooled passages all have a final grade. Unjudged passages count as non-relevant, so
+   metrics are reported at cutoff 5 (P@1/3/5, MRR@5, nDCG@5).
+8. After tuning, a second pool (`pool_round2.csv`) contains only newly retrieved, unjudged
+   passages; it is split and judged the same way.
