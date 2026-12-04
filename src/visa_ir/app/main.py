@@ -4,10 +4,12 @@
     GET /             page with search box and the four result columns
     GET /api/search   same results as JSON
 """
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from html import escape
 
 from fastapi import FastAPI, Query
+from fastapi.responses import HTMLResponse
 
 from visa_ir.corpus import passage_map
 from visa_ir.rank.systems import RUN_NAMES, build_systems, tuned_params
@@ -18,12 +20,24 @@ DISCLAIMER = ("This tool retrieves excerpts from public documents for informatio
 CSS = ("body{font:14px sans-serif;margin:1em}td{vertical-align:top;width:25%;padding:0 .6em;"
        "border-left:1px solid #ccc}li{margin-bottom:1em}small{color:#555}")
 
-app = FastAPI(title="Visa IR comparison")
 
 
 @lru_cache(maxsize=1)
 def get_systems() -> dict:
     return build_systems(**tuned_params())
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    # The Lucene analyzer (a JVM started through pyjnius) and PyTorch must live on one thread, or
+    # the process crashes with SIGBUS. Load and warm everything here, and keep the endpoints
+    # `async def` so searches run on this same event-loop thread.
+    for system in get_systems().values():
+        system.search("warm up", 1)
+    yield
+
+
+app = FastAPI(title="Visa IR comparison", lifespan=lifespan)
 
 
 def run_query(q: str, k: int) -> dict[str, list[dict]]:
@@ -64,11 +78,10 @@ def render(q: str, k: int, results: dict | None) -> str:
 
 
 @app.get("/")
-def index(q: str = "", k: int = Query(5, ge=1, le=20)):
-    from fastapi.responses import HTMLResponse
+async def index(q: str = "", k: int = Query(5, ge=1, le=20)):
     return HTMLResponse(render(q, k, run_query(q, k) if q.strip() else None))
 
 
 @app.get("/api/search")
-def api_search(q: str, k: int = Query(5, ge=1, le=20)):
+async def api_search(q: str, k: int = Query(5, ge=1, le=20)):
     return {"query": q, "disclaimer": DISCLAIMER, "k": k, "results": run_query(q, k)}

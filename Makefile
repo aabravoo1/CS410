@@ -49,7 +49,7 @@ test:
 	$(PY) -m pytest -q
 
 serve:
-	$(PY) -m uvicorn visa_ir.app.main:app --reload
+	$(PY) -m uvicorn visa_ir.app.main:app
 
 clean:
 	rm -rf indexes data/processed/documents.jsonl
