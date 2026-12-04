@@ -42,6 +42,9 @@ make index        # inverted index (indexes/inverted.pkl) + Lucene index (indexe
 make embed        # dense passage embeddings (indexes/dense_bge_small.npy)
 make pool         # judgment pool for relevance labeling (eval/pools/)
 make judge-merge  # combine the judges' sheets: kappa, adjudication, eval/qrels.tsv
+make tune         # tune k1, b, lambda, gamma on the dev split -> eval/tuned.json
+make evaluate-test  # test-split metrics, significance tests, error-analysis list -> eval/results/
+make serve        # comparison page at http://127.0.0.1:8000 (four rankers side by side)
 make test         # unit tests
 ```
 

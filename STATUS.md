@@ -6,28 +6,28 @@ _Last updated: 2026-11-30 (data frozen; pool cut to depth 5; per-judge sheets re
 
 ### Summary
 
-| Area | Owner | State | Notes |
-|---|---|---|---|
-| Repo scaffold, environment | Andres | Done | `requirements.txt` pinned; Python 3.10+ and JDK 21+ |
-| Corpus collection | Gustavo | Done | 216 cached sources; see the source table below |
-| Cleaning, segmentation, dedup | Gustavo | Done, **frozen** | 2,346 passages; deterministic; `data/processed/passages.jsonl` committed |
-| Tokenizer and inverted index | Gustavo | Done | 4,845 terms, 152,732 postings, avgdl 107.7 tokens |
-| Lucene reference index | Gustavo | Done | Used for the BM25 parity check |
-| BM25 | Andres | Done (untuned) | k1 = 1.2, b = 0.75; parity with Lucene: overlap@10 = 0.973, top-1 agreement = 98.3% (60 queries) |
-| Dense retrieval | Andres | Done | `BAAI/bge-small-en-v1.5`, 384-d, ~13 s to embed on Apple MPS |
-| Hybrid authority-aware ranker | Andres | Done (untuned) | λ = 0.5, γ = 0.2; tuning needs dev labels |
-| Metrics | Amaan | Done | P@1/3/5, MRR@5, AP@5, nDCG@5, Authority@5 (unit-tested); cutoff 5 = pool depth |
-| Query set | Amaan | Done, **frozen** | 60 queries, 11 categories, 20 dev / 40 test; frozen 2026-11-30 |
-| Judging guidelines | Amaan | Done | `eval/GUIDELINES.md` |
-| Freeze record | Andres | Done | `eval/FROZEN.json` (SHA-256 of passages and queries); check with `make check` |
-| Judgment pool, round 1 | Amaan | Generated, **not judged** | Top 5 of each system: 617 passages (6–16 per query, mean 10.3) |
-| Judging sheets and merge script | Amaan / Andres | Done | One CSV per judge in `eval/judging/`, max 250 rows (Gustavo 248, Andres 242, Amaan 241). 3 calibration queries (all three judges), 8 double-judged (kappa), 49 single-judged. `make judge-merge` gives kappa, adjudication and qrels. Instructions: `eval/JUDGING.md` |
-| Relevance labels (qrels) | All | Not started | No labels exist yet; none were invented |
-| Tuning (k1, b, λ, γ) | Andres | Not started | Blocked on dev qrels |
-| Final evaluation and significance tests | Amaan | Not started | Blocked on qrels |
-| Citation-quality review | All | Not started | |
-| Web interface (FastAPI) | Amaan / Andres | Not started | A command-line search exists for testing (`python -m visa_ir.search`) |
-| Final report, demo video | All | Not started | |
+| Area                                    | Owner          | State                     | Notes                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | -------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo scaffold, environment              | Andres         | Done                      | `requirements.txt` pinned; Python 3.10+ and JDK 21+                                                                                                                                                                                                                   |
+| Corpus collection                       | Gustavo        | Done                      | 216 cached sources; see the source table below                                                                                                                                                                                                                        |
+| Cleaning, segmentation, dedup           | Gustavo        | Done, **frozen**          | 2,346 passages; deterministic; `data/processed/passages.jsonl` committed                                                                                                                                                                                              |
+| Tokenizer and inverted index            | Gustavo        | Done                      | 4,845 terms, 152,732 postings, avgdl 107.7 tokens                                                                                                                                                                                                                     |
+| Lucene reference index                  | Gustavo        | Done                      | Used for the BM25 parity check                                                                                                                                                                                                                                        |
+| BM25                                    | Andres         | Done (untuned)            | k1 = 1.2, b = 0.75; parity with Lucene: overlap@10 = 0.973, top-1 agreement = 98.3% (60 queries)                                                                                                                                                                      |
+| Dense retrieval                         | Andres         | Done                      | `BAAI/bge-small-en-v1.5`, 384-d, ~13 s to embed on Apple MPS                                                                                                                                                                                                          |
+| Hybrid authority-aware ranker           | Andres         | Done (untuned)            | λ = 0.5, γ = 0.2; tuning needs dev labels                                                                                                                                                                                                                             |
+| Metrics                                 | Amaan          | Done                      | P@1/3/5, MRR@5, AP@5, nDCG@5, Authority@5 (unit-tested); cutoff 5 = pool depth                                                                                                                                                                                        |
+| Query set                               | Amaan          | Done, **frozen**          | 60 queries, 11 categories, 20 dev / 40 test; frozen 2026-11-30                                                                                                                                                                                                        |
+| Judging guidelines                      | Amaan          | Done                      | `eval/GUIDELINES.md`                                                                                                                                                                                                                                                  |
+| Freeze record                           | Andres         | Done                      | `eval/FROZEN.json` (SHA-256 of passages and queries); check with `make check`                                                                                                                                                                                         |
+| Judgment pool, round 1                  | Amaan          | Generated, **not judged** | Top 5 of each system: 617 passages (6–16 per query, mean 10.3)                                                                                                                                                                                                        |
+| Judging sheets and merge script         | Amaan / Andres | Done                      | One CSV per judge in `eval/judging/`, max 250 rows (Gustavo 248, Andres 242, Amaan 241). 3 calibration queries (all three judges), 8 double-judged (kappa), 49 single-judged. `make judge-merge` gives kappa, adjudication and qrels. Instructions: `eval/JUDGING.md` |
+| Relevance labels (qrels)                | All            | Not started               | No labels exist yet; none were invented                                                                                                                                                                                                                               |
+| Tuning (k1, b, λ, γ) | Andres | Code done, not run | `make tune` (dev split only; writes `eval/tuned.json`, grids and heatmaps). Needs dev qrels |
+| Final evaluation and significance tests | Amaan | Code done, not run | `make evaluate-test`: summary, per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements. Needs qrels |
+| Citation-quality review                 | All            | Not started               |                                                                                                                                                                                                                                                                       |
+| Web interface (FastAPI) | Amaan / Andres | Done (bare bones) | `make serve`: one page, four rankers side by side, disclaimer, JSON at `/api/search` |
+| Final report, demo video                | All            | Not started               |                                                                                                                                                                                                                                                                       |
 
 ### Corpus
 
@@ -85,9 +85,9 @@ Judgments refer to passage IDs, so the passages and queries are frozen as of 202
 3. Invite Gustavo and Amaan as collaborators; send them `eval/JUDGING.md`.
 4. Calibration: everyone grades the 3 calibration queries; `make judge-calibration` (commit `calibration_before.tsv`); meet and discuss.
 5. Grade the rest; `make judge-merge`; adjudicate; rerun `make judge-merge` to export `eval/qrels.tsv`.
-6. Tune on dev; run pool round 2; judge it.
-7. Evaluate on test; run significance tests; error analysis; citation review.
-8. Web interface; final report; demo video.
+6. `make tune` on dev, commit `eval/tuned.json`; `python -m visa_ir.eval.pool --round 2` (uses tuned parameters); judge it; merge.
+7. `make evaluate-test` (summary, significance, disagreements for the error analysis); citation review.
+8. Final report, slides, demo.
 
 ---
 
