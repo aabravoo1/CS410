@@ -16,7 +16,7 @@ import random
 from visa_ir.config import EVAL_DIR
 from visa_ir.corpus import passage_map
 from visa_ir.eval.metrics import load_qrels
-from visa_ir.rank.systems import build_systems
+from visa_ir.rank.systems import build_systems, tuned_params
 
 DEPTH = 5
 COLUMNS = ["qid", "query", "pid", "source_tier", "publisher", "title", "heading_path", "text", "url"]
@@ -42,7 +42,7 @@ def main() -> None:
 
     queries = load_queries()
     passages = passage_map()
-    systems = build_systems()
+    systems = build_systems(**(tuned_params() if args.round > 1 else {}))   # round 1 = untuned
     qrels_path = EVAL_DIR / "qrels.tsv"
     judged = load_qrels(qrels_path) if qrels_path.exists() else {}
 

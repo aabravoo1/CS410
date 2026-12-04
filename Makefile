@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 export PYTHONPATH := src
 
-.PHONY: all collect preprocess index embed pool freeze check judge-status judge-calibration judge-merge test serve clean
+.PHONY: tune evaluate-dev evaluate-test all collect preprocess index embed pool freeze check judge-status judge-calibration judge-merge test serve clean
 
 all: collect preprocess index embed
 
@@ -35,6 +35,15 @@ judge-calibration:
 
 judge-merge:
 	$(PY) -m visa_ir.eval.judging merge
+
+tune:
+	$(PY) -m visa_ir.eval.tune
+
+evaluate-dev:
+	$(PY) -m visa_ir.eval.run_eval --split dev
+
+evaluate-test:
+	$(PY) -m visa_ir.eval.run_eval --split test
 
 test:
 	$(PY) -m pytest -q
