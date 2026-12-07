@@ -11,25 +11,38 @@ answers (Stack Exchange) are included but labeled and down-weighted.
 > It is not legal advice. Immigration rules change; confirm with your school's DSO/ISSS or an
 > immigration attorney before acting.
 
-## Setup
+## First-time setup
 
-Requirements: Python 3.10+, JDK 21+ (`java -version`) for Pyserini.
+You need Python 3.10+ and a JDK 21+ (`java -version`; Pyserini and Lucene need it). Then, from the
+project folder:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+make setup
 ```
 
-## Quick start (teammates)
+This one command creates `.venv`, installs the dependencies, builds the search indexes from the
+frozen corpus, and runs the freeze check and the tests. It takes a few minutes. The first run
+downloads the embedding model (about 130 MB), and the Java and Hugging Face warnings it prints
+are harmless. It stops with a message if Python or Java is too old.
+
+## Open the web page
+
+After setup, start the server and leave it running:
+
+```bash
+make serve
+```
+
+Then open http://127.0.0.1:8000 in your browser, type a question, and the four rankers appear
+side by side. Stop the server with `Ctrl+C`. The same search is available as JSON at
+`/api/search?q=...`.
+
+## Data is frozen
 
 The corpus and evaluation queries are **frozen** (`eval/FROZEN.json`): relevance judgments refer to
 passage IDs. Use the committed `data/processed/passages.jsonl`; do not re-collect or re-preprocess.
-
-```bash
-make index embed  # build the inverted, Lucene and dense indexes from the frozen passages
-make check        # verify the data matches the freeze record
-make test
-```
+If you only need to rebuild the indexes later, run `make index embed`, and `make check` verifies
+that the data still matches the freeze record.
 
 ## Full pipeline (only when rebuilding the corpus)
 
