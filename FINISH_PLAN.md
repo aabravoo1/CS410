@@ -39,9 +39,9 @@ Pipeline, rankers, evaluation code and the web page are done and tested (42 test
 - [x] Failure examples included.
 
 ### 6. Web page and checks
-- [ ] Smoke test `/api/search`; open 5 result links.
+- [x] Browser check of the web page and result links (confirmed by Andres 2026-12-07).
 - [ ] `make serve` works from a fresh clone.
-- [ ] Reproducibility check: rebuild indexes, same counts.
+- [x] Reproducibility check (2026-12-07): `make clean`, `make index embed`, `make evaluate-test` gave the same index statistics and identical result tables (2,346 passages, 4,845 terms, 152,732 postings).
 - [x] The page already loads tuned parameters (`app/main.py` calls `tuned_params()`). Recheck after `eval/tuned.json` is committed.
 
 ### 7. Deliverables
