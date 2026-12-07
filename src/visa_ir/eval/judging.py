@@ -4,6 +4,7 @@
     python -m visa_ir.eval.judging status       # progress per judge
     python -m visa_ir.eval.judging calibration  # agreement on the calibration queries
     python -m visa_ir.eval.judging merge        # kappa, adjudication sheets, eval/qrels.tsv
+    python -m visa_ir.eval.judging split-round2 # round 2 pool -> eval/judging/round2_<judge>.csv
 
 Assignment (at most MAX_ROWS rows per judge, written to eval/judging/assignment.tsv by `split`):
   calibration  CALIBRATION queries, graded by all three; final grade = majority vote
@@ -27,6 +28,7 @@ TIE_BREAKER = "andres"               # calibration rows with no majority
 
 JUDGING_DIR = EVAL_DIR / "judging"
 POOL = EVAL_DIR / "pools" / "pool_round1.csv"
+POOL2 = EVAL_DIR / "pools" / "pool_round2.csv"
 QRELS = EVAL_DIR / "qrels.tsv"
 SHEET_COLUMNS = ["qid", "query", "pid", "title", "section", "text", "url",
                  "grade", "incorrect_or_outdated", "notes", "calibration"]
@@ -149,6 +151,66 @@ def split(force: bool = False) -> None:
     print(f"queries: {dict(modes)} -> {assignment_path()}")
 
 
+# ------------------------------------------------------------------------------- round 2
+def round2_path(judge: str):
+    return JUDGING_DIR / f"round2_{judge}.csv"
+
+
+def plan_round2(pool: list[dict]) -> dict[str, str]:
+    """qid -> judge. Round 2 is single-judged; whole queries, largest first, to the lightest judge."""
+    size = Counter(r["qid"] for r in pool)
+    load = dict.fromkeys(JUDGES, 0)
+    out = {}
+    for qid in sorted(size, key=lambda q: (-size[q], q)):
+        judge = min(JUDGES, key=lambda j: (load[j], JUDGES.index(j)))
+        out[qid] = judge
+        load[judge] += size[qid]
+    return dict(sorted(out.items()))
+
+
+def split_round2(force: bool = False) -> None:
+    if any(round2_path(j).exists() for j in JUDGES) and not force:
+        sys.exit("Round 2 sheets already exist; refusing to overwrite grades (use --force).")
+    pool = read_csv(POOL2)
+    assigned = plan_round2(pool)
+    with open(JUDGING_DIR / "round2_assignment.tsv", "w") as f:
+        f.write("qid\tjudge\n")
+        for qid, judge in assigned.items():
+            f.write(f"{qid}\t{judge}\n")
+    for judge in JUDGES:
+        rows = [_sheet_row(r, grade="", incorrect_or_outdated="", notes="", calibration="")
+                for r in pool if assigned[r["qid"]] == judge]
+        write_csv(round2_path(judge), sorted(rows, key=lambda r: (r["qid"], r["pid"])), SHEET_COLUMNS)
+        print(f"{judge:8s} {len(rows):4d} rows -> {round2_path(judge)}")
+
+
+def load_round2() -> tuple[dict, list[str]]:
+    """Graded round 2 rows as {(qid, pid): grade}, plus problems. Absent until the sheets exist."""
+    if not POOL2.exists() or not (JUDGING_DIR / "round2_assignment.tsv").exists():
+        return {}, []
+    with open(JUDGING_DIR / "round2_assignment.tsv") as f:
+        owner = {r["qid"]: r["judge"] for r in csv.DictReader(f, delimiter="\t")}
+    expected = {(r["qid"], r["pid"]) for r in read_csv(POOL2)}
+    out, problems, seen = {}, [], set()
+    for judge in JUDGES:
+        if not round2_path(judge).exists():
+            problems.append(f"{round2_path(judge).name} is missing (run `split-round2`)")
+            continue
+        for r in read_csv(round2_path(judge)):
+            key = (r["qid"], r["pid"])
+            seen.add(key)
+            g = (r.get("grade") or "").strip()
+            if owner.get(r["qid"]) != judge or key not in expected:
+                problems.append(f"{round2_path(judge).name}: unexpected row {key}")
+            elif g and g not in GRADES:
+                problems.append(f"{round2_path(judge).name}: {key} has invalid grade {g!r}")
+            elif g:
+                out[key] = g
+    if seen != expected:
+        problems.append(f"round 2 sheets: {len(expected - seen)} rows missing, {len(seen - expected)} unexpected")
+    return out, problems
+
+
 # --------------------------------------------------------------------------- load & check
 def load_sheets() -> tuple[dict, list[str]]:
     """grades[(qid, pid)][judge] = {'grade', 'flag', 'notes'}; plus a list of problems."""
@@ -185,6 +247,11 @@ def status() -> None:
         done = sum(bool(x["grade"]) for x in mine)
         print(f"{judge:8s} {done:4d}/{len(mine):4d} graded ({100 * done / max(1, len(mine)):.0f}%)")
     for p in problems:
+        print("PROBLEM:", p)
+    r2, r2_problems = load_round2()
+    if POOL2.exists() and (JUDGING_DIR / "round2_assignment.tsv").exists():
+        print(f"round 2: {len(r2)}/{len(read_csv(POOL2))} graded")
+    for p in r2_problems:
         print("PROBLEM:", p)
 
 
@@ -261,6 +328,11 @@ def merge() -> None:
         for p in problems:
             print("PROBLEM:", p)
         sys.exit("Fix the problems above before merging.")
+    round2, problems2 = load_round2()
+    if problems2:
+        for p in problems2:
+            print("PROBLEM:", p)
+        sys.exit("Fix the problems above before merging.")
     pool = {(r["qid"], r["pid"]): r for r in read_csv(POOL)}
 
     # existing adjudications are preserved across reruns
@@ -289,17 +361,17 @@ def merge() -> None:
             pair_grades[judges].append(tuple(int(g[j]) for j in judges))
         if len(g) < len(judges):
             continue                                       # not fully graded yet
-        if key in adjudicated:
-            final[key] = adjudicated[key]
-            continue
         votes = Counter(g.values()).most_common()
         if votes[0][1] == len(g) or (len(g) == 3 and votes[0][1] >= 2):
             final[key] = votes[0][0]                       # single, unanimous, or majority
         else:
             notes = "; ".join(f"{j}: {v['notes']}" for j, v in by_judge.items() if v["notes"])
+            # resolved rows stay in the sheet with their `final`, so reruns keep the decision
             to_adjudicate[adjudicator(qid)].append(_sheet_row(
-                row, judge_notes=notes, final="",
+                row, judge_notes=notes, final=adjudicated.get(key, ""),
                 grades=", ".join(f"{j}={v}" for j, v in g.items())))
+            if key in adjudicated:
+                final[key] = adjudicated[key]
 
     for judge in JUDGES:
         path = JUDGING_DIR / f"adjudicate_{judge}.csv"
@@ -307,11 +379,16 @@ def merge() -> None:
         if rows or path.exists():
             write_csv(path, rows, ADJ_COLUMNS)
 
-    # qrels only for queries whose every pooled passage has a final grade
+    # qrels only for queries whose every round 1 passage has a final grade; graded round 2
+    # passages are added (ungraded ones are simply absent, i.e. treated as non-relevant)
     by_query = defaultdict(list)
     for (qid, pid) in pool:
         by_query[qid].append(pid)
     complete = sorted(q for q, pids in by_query.items() if all((q, p) in final for p in pids))
+    for (qid, pid), g in round2.items():
+        if qid in complete and pid not in by_query[qid]:
+            by_query[qid].append(pid)
+            final[(qid, pid)] = g
     with open(QRELS, "w") as f:
         for qid in complete:
             for pid in sorted(by_query[qid]):
@@ -344,11 +421,13 @@ def merge() -> None:
         lines.append(line(f"{a} – {b}", ps))
     (JUDGING_DIR / "agreement.md").write_text("\n".join(lines) + "\n")
 
-    pending = sum(len(v) for v in to_adjudicate.values())
+    pending = sum(1 for v in to_adjudicate.values() for r in v if not r["final"])
     print(f"agreement pairs: {len(double)} double + {len(calib)} calibration   "
           f"kappa (all) = {_fmt(kappa(double + calib))}")
+    if round2:
+        print(f"round 2: {len(round2)} graded passages merged")
     print(f"final grades: {len(final)}/{len(pool)}   waiting for adjudication: {pending} "
-          + str({j: len(v) for j, v in to_adjudicate.items() if v}))
+          + str({j: sum(1 for r in v if not r["final"]) for j, v in to_adjudicate.items() if v}))
     print(f"qrels: {len(complete)}/{len(by_query)} queries complete -> {QRELS}")
     print(f"flagged incorrect/outdated: {len(flags)} -> {JUDGING_DIR / 'flags.tsv'}")
     print(f"agreement report -> {JUDGING_DIR / 'agreement.md'}")
@@ -356,8 +435,9 @@ def merge() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["split", "status", "calibration", "merge"])
+    ap.add_argument("command", choices=["split", "status", "calibration", "merge", "split-round2"])
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     {"split": lambda: split(args.force), "status": status,
-     "calibration": lambda: calibration(args.force), "merge": merge}[args.command]()
+     "calibration": lambda: calibration(args.force), "merge": merge,
+     "split-round2": lambda: split_round2(args.force)}[args.command]()

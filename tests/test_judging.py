@@ -116,3 +116,45 @@ def test_excel_style_bom_is_accepted(env):
         w.writerows(rows)
     _, problems = J.load_sheets()
     assert problems == []
+
+
+def test_plan_round2_balances_whole_queries():
+    pool = [{"qid": q} for q in ["Q01"] * 4 + ["Q02"] * 3 + ["Q03"] * 3 + ["Q04"] * 2]
+    out = J.plan_round2(pool)
+    assert set(out) == {"Q01", "Q02", "Q03", "Q04"}
+    load = {j: sum(1 for r in pool if out[r["qid"]] == j) for j in J.JUDGES}
+    assert max(load.values()) - min(load.values()) <= 2
+
+
+def test_round2_grades_are_merged_into_qrels(env, monkeypatch):
+    pool2 = env / "pool2.csv"
+    rows = [{"qid": "Q01", "query": "query Q01", "pid": "z", "source_tier": "federal", "publisher": "x",
+             "title": "t", "heading_path": "h", "text": "text", "url": "u"}]
+    J.write_csv(pool2, rows, list(rows[0]))
+    monkeypatch.setattr(J, "POOL2", pool2)
+    J.split_round2()
+    owner = J.plan_round2(rows)["Q01"]
+    sheet = J.read_csv(J.round2_path(owner))
+    sheet[0]["grade"] = "2"
+    J.write_csv(J.round2_path(owner), sheet, J.SHEET_COLUMNS)
+    for j in J.JUDGES:                     # round 1: every judge grades everything 1
+        grade(j, {(r["qid"], r["pid"]): "1" for r in J.read_csv(J.sheet_path(j))})
+    J.merge()
+    assert ["Q01", "0", "z", "2"] in qrels(env)
+
+
+def test_adjudicated_rows_survive_a_rerun(env):
+    judges = J.judges_for("Q02")
+    grade(judges[0], {("Q02", "e"): "0"})
+    grade(judges[1], {("Q02", "e"): "2"})
+    for j in J.JUDGES:
+        grade(j, {(r["qid"], r["pid"]): "1" for r in J.read_csv(J.sheet_path(j)) if not r["grade"]})
+    J.merge()
+    path = J.JUDGING_DIR / f"adjudicate_{J.adjudicator('Q02')}.csv"
+    rows = J.read_csv(path)
+    rows[0]["final"] = "2"
+    J.write_csv(path, rows, J.ADJ_COLUMNS)
+    J.merge()
+    J.merge()
+    assert [r["final"] for r in J.read_csv(path)] == ["2"]
+    assert ["Q02", "0", "e", "2"] in qrels(env)

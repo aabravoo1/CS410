@@ -11,21 +11,23 @@ Pipeline, rankers, evaluation code and the web page are done and tested (42 test
 ### 1. Close out judging
 - [x] Run `make judge-calibration`: kappa on the 3 calibration queries.
 - [x] Run `make judge-merge`: kappa, adjudication sheets, `eval/qrels.tsv`, `eval/judging/flags.tsv`.
-- [ ] **Commit and push** the merge outputs (see "Files to commit" below).
+- [x] Commit and push the merge outputs.
 - [x] (Confirmed by the owners.) Adjudicate the 6 open rows, 2 per judge-sheet owner (Andres 2, Gustavo 3, Amaan 1). Fill `final` with 0, 1 or 2 in `eval/judging/adjudicate_<name>.csv` and push.
 - [x] Re-run `make judge-merge`: 617/617 final, 60/60 queries. Expect `final grades: 617/617` and `qrels: 60/60 queries complete`.
-- [ ] Commit the final `eval/qrels.tsv`.
+- [x] Commit the final `eval/qrels.tsv` (617 rows, 60/60 queries).
 - [ ] Decide what to do with the 2 rows flagged incorrect/outdated (`flags.tsv`).
 
 ### 2. Tune on dev (Andres)
 - [x] Preliminary run on 19 of 20 dev queries (Q04 is waiting for adjudication). Results are in the report; nothing was committed.
-- [ ] After step 1 is complete, run `make tune` on all 20 dev queries.
-- [ ] Commit `eval/tuned.json` and `eval/results/tune_*` (grids and heatmaps). This is the freeze point before the test split is touched.
+- [x] `make tune` on all 20 dev queries: k1 = 0.9, b = 0.3, λ = 0.2, γ = 0.15 (λ = 0.1 without authority). Dev MRR@5: bm25 0.450, hybrid_noauth 0.679, hybrid_auth 0.742.
+- [x] `eval/tuned.json` and `eval/results/tune_*` committed. This is the freeze point before the test split is touched.
 
 ### 3. Round 2 pool
 - [x] Dry run with the preliminary parameters: 97 passages, 41 queries, but 34 of them belong to the 4 queries still waiting for adjudication.
-- [ ] After step 2, run `python -m visa_ir.eval.pool --round 2`. Expect roughly 60 new passages.
-- [ ] Split the round 2 rows among the three judges, grade them, and merge. Passages never judged count as non-relevant (state this in the report).
+- [x] `pool --round 2` with the tuned parameters: 68 new passages, 41 queries.
+- [x] `make judge-round2` split them: `eval/judging/round2_<name>.csv` (Gustavo 23, Andres 23, Amaan 22 rows, whole queries each, single-judged).
+- [ ] **Each judge grades their round 2 sheet** (`grade` column 0/1/2, same rules as round 1), pushes it, then Andres runs `make judge-merge` (it adds graded round 2 rows to `qrels.tsv`).
+- [ ] Merge: Passages never judged count as non-relevant (state this in the report).
 
 ### 4. Final evaluation (Amaan)
 - [ ] `make evaluate-test`: summary tables (strict and lenient), per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements.
