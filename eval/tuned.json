@@ -1,0 +1,13 @@
+{
+  "k1": 0.9,
+  "b": 0.3,
+  "lam": 0.2,
+  "gamma": 0.15,
+  "lam_noauth": 0.1,
+  "dev_queries": 20,
+  "dev_mrr5": {
+    "bm25": 0.45,
+    "hybrid_auth": 0.7416666666666667,
+    "hybrid_noauth": 0.6791666666666667
+  }
+}
