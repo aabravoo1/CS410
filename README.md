@@ -11,8 +11,6 @@ answers (Stack Exchange) are included but labeled and down-weighted.
 > It is not legal advice. Immigration rules change; confirm with your school's DSO/ISSS or an
 > immigration attorney before acting.
 
-See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the full design and work plan.
-
 ## Setup
 
 Requirements: Python 3.10+, JDK 21+ (`java -version`) for Pyserini.
@@ -55,8 +53,6 @@ Search from the command line (compare rankers, inspect score breakdowns):
 .venv/bin/python -m visa_ir.search "how many hours can i work on campus" --explain
 ```
 
-Current status and a step-by-step manual testing guide: [STATUS.md](STATUS.md).
-
 ## Layout
 
 ```
@@ -67,7 +63,7 @@ src/visa_ir/text.py      shared tokenizer (identifier normalization + Lucene ana
 src/visa_ir/index/       inverted index, Lucene index
 src/visa_ir/rank/        BM25, dense retrieval, authority prior, hybrid ranker
 src/visa_ir/eval/        metrics, pooling, judging (per-judge sheets, merge)
-eval/                    queries, judging guidelines and instructions, pools, judging sheets, qrels
+eval/                    queries, pools, judging sheets, qrels, results
 tests/                   unit tests
 ```
 
