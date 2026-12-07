@@ -426,7 +426,7 @@ def merge() -> None:
           f"kappa (all) = {_fmt(kappa(double + calib))}")
     if round2:
         print(f"round 2: {len(round2)} graded passages merged")
-    print(f"final grades: {len(final)}/{len(pool)}   waiting for adjudication: {pending} "
+    print(f"final grades: {len(final)}/{len(pool) + len(round2)}   waiting for adjudication: {pending} "
           + str({j: sum(1 for r in v if not r["final"]) for j, v in to_adjudicate.items() if v}))
     print(f"qrels: {len(complete)}/{len(by_query)} queries complete -> {QRELS}")
     print(f"flagged incorrect/outdated: {len(flags)} -> {JUDGING_DIR / 'flags.tsv'}")

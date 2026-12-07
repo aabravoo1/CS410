@@ -26,8 +26,8 @@ Pipeline, rankers, evaluation code and the web page are done and tested (42 test
 - [x] Dry run with the preliminary parameters: 97 passages, 41 queries, but 34 of them belong to the 4 queries still waiting for adjudication.
 - [x] `pool --round 2` with the tuned parameters: 68 new passages, 41 queries.
 - [x] `make judge-round2` split them: `eval/judging/round2_<name>.csv` (Gustavo 23, Andres 23, Amaan 22 rows, whole queries each, single-judged).
-- [ ] **Each judge grades their round 2 sheet** (`grade` column 0/1/2, same rules as round 1), pushes it, then Andres runs `make judge-merge` (it adds graded round 2 rows to `qrels.tsv`).
-- [ ] Merge: Passages never judged count as non-relevant (state this in the report).
+- [x] (Confirmed by the owners.) **Each judge grades their round 2 sheet** (`grade` column 0/1/2, same rules as round 1), pushes it, then Andres runs `make judge-merge` (it adds graded round 2 rows to `qrels.tsv`).
+- [x] Merge (685 qrels rows): Passages never judged count as non-relevant (state this in the report).
 
 ### 4. Final evaluation (Amaan)
 - [ ] `make evaluate-test`: summary tables (strict and lenient), per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements.
