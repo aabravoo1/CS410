@@ -30,9 +30,9 @@ Pipeline, rankers, evaluation code and the web page are done and tested (42 test
 - [x] Merge (685 qrels rows): Passages never judged count as non-relevant (state this in the report).
 
 ### 4. Final evaluation (Amaan)
-- [ ] `make evaluate-test`: summary tables (strict and lenient), per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements.
+- [x] `make evaluate-test` (run 2026-12-07; results in `eval/results/`): summary tables (strict and lenient), per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements.
 - [ ] Error analysis of the 10 largest BM25-vs-dense disagreements.
-- [ ] Run once, after tuning and round 2 are frozen. The test split must not influence any choice.
+- [x] Run once, after tuning and round 2 are frozen. The test split must not influence any choice.
 
 ### 5. Citation review (all three)
 - [ ] 15 test queries, top 3 from `hybrid_auth` and `bm25` (about 90 citations), scored 0–2 on five criteria. About 30 each.
