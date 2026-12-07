@@ -41,8 +41,18 @@ def category_table(per_system: dict[str, dict[str, dict]], cats: dict[str, str])
     return "\n".join(lines)
 
 
+def load_causes(path: Path = EVAL_DIR / "causes.tsv") -> dict[str, str]:
+    """Hand-written error-analysis notes (qid TAB cause), so reruns keep the 'Cause' column."""
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {r["qid"]: r["cause"] for r in csv.DictReader(f, delimiter="\t")}
+
+
 def disagreements(strict: dict, run: dict, queries: dict, passages: dict, n: int = 10) -> str:
-    """Queries with the largest |RR(bm25) - RR(dense)|, for the error analysis (fill in 'Cause')."""
+    """Queries with the largest |RR(bm25) - RR(dense)|, for the error analysis ('Cause' comes
+    from eval/causes.tsv)."""
+    causes = load_causes()
     key = f"RR@{DEPTH}"
     ranked = sorted(strict["bm25"], key=lambda q: -abs(strict["bm25"][q][key] - strict["dense"][q][key]))
     lines = ["| qid | query | RR bm25 | RR dense | bm25 top-1 | dense top-1 | Cause |", "|---|---|---|---|---|---|---|"]
@@ -51,7 +61,7 @@ def disagreements(strict: dict, run: dict, queries: dict, passages: dict, n: int
             p = passages[run[name][q][0]] if run[name].get(q) else None
             return f"{p['tier']}: {p['title'][:40]}" if p else "-"
         lines.append(f"| {q} | {queries[q]['query'][:60]} | {strict['bm25'][q][key]:.2f} | "
-                     f"{strict['dense'][q][key]:.2f} | {top('bm25')} | {top('dense')} | |")
+                     f"{strict['dense'][q][key]:.2f} | {top('bm25')} | {top('dense')} | {causes.get(q, '')} |")
     return "\n".join(lines)
 
 

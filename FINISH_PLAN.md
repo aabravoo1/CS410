@@ -31,12 +31,12 @@ Pipeline, rankers, evaluation code and the web page are done and tested (42 test
 
 ### 4. Final evaluation (Amaan)
 - [x] `make evaluate-test` (run 2026-12-07; results in `eval/results/`): summary tables (strict and lenient), per-category MRR, Wilcoxon and sign tests, BM25-vs-dense disagreements.
-- [ ] Error analysis of the 10 largest BM25-vs-dense disagreements.
+- [x] (Causes in `eval/causes.tsv`, shown in `summary_test.md`; owners to confirm.) Error analysis of the 10 largest BM25-vs-dense disagreements.
 - [x] Run once, after tuning and round 2 are frozen. The test split must not influence any choice.
 
 ### 5. Citation review (all three)
-- [ ] 15 test queries, top 3 from `hybrid_auth` and `bm25` (about 90 citations), scored 0–2 on five criteria. About 30 each.
-- [ ] At least one failure as an example.
+- [x] (Second reader and browser check done; see `eval/results/citation_review.md`.) 15 test queries, top 3 from `hybrid_auth` and `bm25` (about 90 citations), scored 0–2 on five criteria. About 30 each.
+- [x] Failure examples included.
 
 ### 6. Web page and checks
 - [ ] Smoke test `/api/search`; open 5 result links.
