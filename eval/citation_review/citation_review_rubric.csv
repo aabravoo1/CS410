@@ -1,0 +1,6 @@
+criterion,how_scored,score_2,score_1,score_0
+link,script: live HTTP request,page loads (200),blocked to scripts (403) or redirected to another site,error or 404
+on_page,script: search the live page text for the passage's opening 7 words,opening words found,only a later part found,not found
+official,by source tier,regulation or federal,university international office,community forum
+current,by hand (eval/citation_review/currency.tsv),consistent with 8 CFR and current federal pages,"dated, anecdotal or unverifiable",contradicts the current rule
+label,script heuristic plus a read of flagged rows,cite present or title and heading match the passage,generic or partly matching heading,misleading

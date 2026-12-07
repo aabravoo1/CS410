@@ -1,0 +1,17 @@
+threshold,pair,metric,n,mean_diff,wins,losses,ties,wilcoxon_p,sign_p
+strict,hybrid_auth vs bm25,RR@5,40,+0.198,13,2,25,0.003,0.007
+strict,hybrid_auth vs bm25,P@5,40,+0.180,19,4,17,0.001,0.003
+strict,hybrid_auth vs dense,RR@5,40,+0.091,7,1,32,0.039,0.070
+strict,hybrid_auth vs dense,P@5,40,+0.030,8,4,28,0.267,0.388
+strict,hybrid_auth vs hybrid_noauth,RR@5,40,+0.043,7,3,30,0.271,0.344
+strict,hybrid_auth vs hybrid_noauth,P@5,40,+0.015,7,5,28,0.477,0.774
+strict,dense vs bm25,RR@5,40,+0.107,13,6,21,0.111,0.167
+strict,dense vs bm25,P@5,40,+0.150,20,5,15,0.008,0.004
+lenient,hybrid_auth vs bm25,RR@5,40,+0.166,8,0,32,0.008,0.008
+lenient,hybrid_auth vs bm25,P@5,40,+0.295,27,1,12,0.000,0.000
+lenient,hybrid_auth vs dense,RR@5,40,+0.042,2,0,38,0.500,0.500
+lenient,hybrid_auth vs dense,P@5,40,+0.030,7,2,31,0.121,0.180
+lenient,hybrid_auth vs hybrid_noauth,RR@5,40,+0.017,1,0,39,1.000,1.000
+lenient,hybrid_auth vs hybrid_noauth,P@5,40,+0.020,5,2,33,0.328,0.453
+lenient,dense vs bm25,RR@5,40,+0.124,8,2,30,0.102,0.109
+lenient,dense vs bm25,P@5,40,+0.265,25,3,12,0.000,0.000

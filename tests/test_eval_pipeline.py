@@ -32,8 +32,9 @@ def test_paired_tests():
 def test_report_lists_pairs():
     rows = [{"threshold": "strict", "system": s, "qid": f"Q{i}", "RR@5": str(v), "P@5": str(v)}
             for s, v in [("hybrid_auth", 1), ("bm25", 0)] for i in range(6)]
-    text = significance.report(rows)
-    assert "hybrid_auth vs bm25" in text and "6/0/0" in text and "vs dense" not in text
+    out = significance.report(rows)
+    assert [r["pair"] for r in out] == ["hybrid_auth vs bm25"] * 2
+    assert (out[0]["wins"], out[0]["losses"], out[0]["ties"]) == (6, 0, 0)
 
 
 class StubSystem:

@@ -25,7 +25,6 @@ hs_err_pid*.log
 
 # regenerable review artifacts
 eval/citation_review/live_cache.json
-eval/results/citation_review_tables.md
 
 # notes app
 .obsidian/

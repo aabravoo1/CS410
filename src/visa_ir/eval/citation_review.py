@@ -34,6 +34,7 @@ from bs4 import BeautifulSoup
 from visa_ir.config import EVAL_DIR, USER_AGENT
 from visa_ir.corpus import passage_map
 from visa_ir.eval.pool import load_queries
+from visa_ir.eval.tables import write_table
 
 SYSTEMS = ("hybrid_auth", "bm25")
 TOP = 3
@@ -199,23 +200,19 @@ def _mean(vals):
 
 
 def report() -> None:
+    """Summary tables (CSV) from the review sheet: by system, by source tier, and the citations
+    that still need a browser check."""
     rows = list(csv.DictReader(open(SHEET, encoding="utf-8")))
     cols = {"link": "link", "on_page": "on_page", "official": "official", "current": "current",
             "label": "label_score"}
-    lines = [f"# Citation review: {len({r['qid'] for r in rows})} test queries, {len(rows)} citations", "",
-             "Mean score per criterion (0-2). `on_page` ignores citations whose page could not be fetched; "
-             "`current` ignores citations not yet scored by hand.", "",
-             "| System | n | " + " | ".join(cols) + " |", "|---|---|" + "---|" * len(cols)]
-    for s in SYSTEMS:
-        sub = [r for r in rows if r["system"] == s]
-        lines.append(f"| {s} | {len(sub)} | " + " | ".join(_mean(r[c] for r in sub) for c in cols.values()) + " |")
-    lines += ["", "## By source tier", "", "| Tier | n | " + " | ".join(cols) + " |", "|---|---|" + "---|" * len(cols)]
-    for t in ("regulation", "federal", "university", "community"):
-        sub = [r for r in rows if r["tier"] == t]
-        if sub:
-            lines.append(f"| {t} | {len(sub)} | " + " | ".join(_mean(r[c] for r in sub) for c in cols.values()) + " |")
-    lines += ["", "## Citations that need a browser check", "",
-              "| qid | system | rank | label | status | problem |", "|---|---|---|---|---|---|"]
+
+    def means(label_key, label, sub):
+        return {label_key: label, "n": len(sub), **{c: _mean(r[k] for r in sub) for c, k in cols.items()}}
+
+    by_system = [means("system", s, [r for r in rows if r["system"] == s]) for s in SYSTEMS]
+    by_tier = [means("tier", t, sub) for t in ("regulation", "federal", "university", "community")
+               if (sub := [r for r in rows if r["tier"] == t])]
+    check = []
     for r in rows:
         problem = []
         if r["link"] != "2":
@@ -223,11 +220,14 @@ def report() -> None:
         if r["on_page"] in ("", "0", "1"):
             problem.append("on_page=" + (r["on_page"] or "unchecked"))
         if problem:
-            lines.append(f"| {r['qid']} | {r['system']} | {r['rank']} | {r['label'][:60]} | "
-                         f"{r['http_status']} | {', '.join(problem)} |")
-    out = EVAL_DIR / "results" / "citation_review_tables.md"
-    out.write_text("\n".join(lines) + "\n")
-    print(f"-> {out}")
+            check.append({"qid": r["qid"], "system": r["system"], "rank": r["rank"], "label": r["label"],
+                          "http_status": r["http_status"], "problem": ", ".join(problem)})
+    out = EVAL_DIR / "results"
+    write_table(out / "citation_review_by_system.csv", by_system)
+    write_table(out / "citation_review_by_tier.csv", by_tier)
+    write_table(out / "citation_review_browser_check.csv", check,
+                ["qid", "system", "rank", "label", "http_status", "problem"])
+    print(f"{len(rows)} citations -> {out}/citation_review_*.csv")
 
 
 if __name__ == "__main__":

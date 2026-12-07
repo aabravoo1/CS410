@@ -1,0 +1,7 @@
+scope,pairs,agreement,kappa_0_1_2,kappa_strict
+all,141,0.929,0.875,0.957
+double-judged,60,0.900,0.801,0.892
+calibration,81,0.951,0.915,1.000
+andres - amaan,48,0.896,0.810,0.957
+gustavo - amaan,43,0.953,0.922,0.906
+gustavo - andres,50,0.940,0.890,1.000

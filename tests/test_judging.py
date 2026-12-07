@@ -78,7 +78,8 @@ def test_merge_single_majority_and_adjudication(env):
     J.write_csv(J.JUDGING_DIR / "adjudicate_amaan.csv", adj, J.ADJ_COLUMNS)
     J.merge()                                          # adjudication preserved and applied
     assert ["Q21", "0", "c", "1"] in qrels(env)
-    assert "| double-judged | 2 |" in (J.JUDGING_DIR / "agreement.md").read_text()
+    agreement = {r["scope"]: r for r in J.read_csv(J.JUDGING_DIR / "agreement.csv")}
+    assert agreement["double-judged"]["pairs"] == "2"
 
 
 def test_calibration_snapshot_keeps_pre_discussion_grades(env):

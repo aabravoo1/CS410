@@ -10,6 +10,7 @@ from pathlib import Path
 from scipy import stats
 
 from visa_ir.config import EVAL_DIR
+from visa_ir.eval.tables import show, write_table
 
 PAIRS = [("hybrid_auth", "bm25"), ("hybrid_auth", "dense"),
          ("hybrid_auth", "hybrid_noauth"), ("dense", "bm25")]
@@ -32,25 +33,24 @@ def load_per_query(path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def report(rows: list[dict], threshold: str = "strict") -> str:
-    """Markdown table of paired tests from per-query rows (columns: threshold, system, qid, metrics)."""
+def report(rows: list[dict], threshold: str = "strict") -> list[dict]:
+    """Paired tests from per-query rows (columns: threshold, system, qid, metrics), one row per
+    pair and metric. 'wins' counts queries where the first system is better."""
     by = {}
     for r in rows:
         if r["threshold"] == threshold:
             by.setdefault(r["system"], {})[r["qid"]] = r
-    lines = [f"Paired tests, {threshold} relevance. 'wins' = queries where the first system is better.",
-             "", "| Pair | Metric | n | Mean diff | Wins/Losses/Ties | Wilcoxon p | Sign p |",
-             "|---|---|---|---|---|---|---|"]
+    out = []
     for a, b in PAIRS:
         if a not in by or b not in by:
             continue
         qids = sorted(set(by[a]) & set(by[b]))
         for m in METRICS:
             t = paired_tests([float(by[a][q][m]) for q in qids], [float(by[b][q][m]) for q in qids])
-            lines.append(f"| {a} vs {b} | {m} | {t['n']} | {t['mean_diff']:+.3f} | "
-                         f"{t['wins']}/{t['losses']}/{t['ties']} | {t['p_wilcoxon']:.3f} | {t['p_sign']:.3f} |")
-    lines += ["", "With a small query set these tests have limited power; treat p-values as indicative."]
-    return "\n".join(lines) + "\n"
+            out.append({"threshold": threshold, "pair": f"{a} vs {b}", "metric": m, "n": t["n"],
+                        "mean_diff": f"{t['mean_diff']:+.3f}", "wins": t["wins"], "losses": t["losses"],
+                        "ties": t["ties"], "wilcoxon_p": f"{t['p_wilcoxon']:.3f}", "sign_p": f"{t['p_sign']:.3f}"})
+    return out
 
 
 def main() -> None:
@@ -60,9 +60,9 @@ def main() -> None:
     args = ap.parse_args()
     d = Path(args.results_dir)
     rows = load_per_query(d / f"per_query_{args.split}.csv")
-    text = "\n".join(f"## {t.capitalize()}\n\n{report(rows, t)}" for t in ("strict", "lenient"))
-    (d / f"significance_{args.split}.md").write_text(text)
-    print(text)
+    table = [r for t in ("strict", "lenient") for r in report(rows, t)]
+    write_table(d / f"significance_{args.split}.csv", table)
+    print(show(table))
 
 
 if __name__ == "__main__":

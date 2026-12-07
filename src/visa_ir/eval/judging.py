@@ -405,21 +405,19 @@ def merge() -> None:
         return [(int(x == 2), int(y == 2)) for x, y in ps]
     def line(name, ps):
         agree = sum(x == y for x, y in ps) / max(1, len(ps))
-        return f"| {name} | {len(ps)} | {agree:.1%} | {_fmt(kappa(ps))} | {_fmt(kappa(strict(ps)))} |"
+        return {"scope": name, "pairs": len(ps), "agreement": f"{agree:.3f}",
+                "kappa_0_1_2": _fmt(kappa(ps)), "kappa_strict": _fmt(kappa(strict(ps)))}
     double = [p for ps in pair_grades.values() for p in ps]
     calib = [p for ps in calib_pairs.values() for p in ps]
-    lines = ["# Inter-annotator agreement", "",
-             "Cohen's kappa on passages graded by more than one judge, before adjudication or discussion.",
-             "Double: one query per category graded by a pair. Calibration: all three judges, pairwise,",
-             "from `calibration_before.tsv`" + ("" if calib else " (not saved yet: run `make judge-calibration`)") + ".", "",
-             "| Scope | Pairs | Agreement | Kappa (0/1/2) | Kappa (strict: 2 vs <2) |", "|---|---|---|---|---|",
-             line("**all**", double + calib), line("double-judged", double), line("calibration", calib)]
+    # double: one query per category graded by a pair; calibration: all three judges, pairwise
+    # (pre-discussion grades from calibration_before.tsv)
+    table = [line("all", double + calib), line("double-judged", double), line("calibration", calib)]
     by_pair = defaultdict(list)
     for (a, b), ps in list(pair_grades.items()) + list(calib_pairs.items()):
         by_pair[tuple(sorted((a, b), key=JUDGES.index))] += ps
     for (a, b), ps in sorted(by_pair.items()):
-        lines.append(line(f"{a} – {b}", ps))
-    (JUDGING_DIR / "agreement.md").write_text("\n".join(lines) + "\n")
+        table.append(line(f"{a} - {b}", ps))
+    write_csv(JUDGING_DIR / "agreement.csv", table, list(table[0]))
 
     pending = sum(1 for v in to_adjudicate.values() for r in v if not r["final"])
     print(f"agreement pairs: {len(double)} double + {len(calib)} calibration   "
@@ -430,7 +428,7 @@ def merge() -> None:
           + str({j: sum(1 for r in v if not r["final"]) for j, v in to_adjudicate.items() if v}))
     print(f"qrels: {len(complete)}/{len(by_query)} queries complete -> {QRELS}")
     print(f"flagged incorrect/outdated: {len(flags)} -> {JUDGING_DIR / 'flags.tsv'}")
-    print(f"agreement report -> {JUDGING_DIR / 'agreement.md'}")
+    print(f"agreement report -> {JUDGING_DIR / 'agreement.csv'}")
 
 
 if __name__ == "__main__":

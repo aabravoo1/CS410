@@ -9,8 +9,11 @@
 | `judging/assignment.tsv` | Who grades each query: `calibration` (all three), `double` (a pair, for kappa) or `single`. |
 | `judging/calibration_before.tsv` | Created by `make judge-calibration`: calibration grades before the discussion (used for kappa). |
 | `judging/adjudicate_<name>.csv` | Created by `make judge-merge`: disagreements for that person to resolve (`final`). |
-| `judging/agreement.md`, `judging/flags.tsv` | Created by `make judge-merge`: Cohen's kappa report; passages flagged incorrect/outdated. |
+| `judging/agreement.csv`, `judging/flags.tsv` | Created by `make judge-merge`: Cohen kappa table; passages flagged incorrect/outdated. |
 | `runs/*.round1.trec` | TREC run files that produced the round-1 pool. |
 | `qrels.tsv` | Created by `make judge-merge`: final grades, `qid 0 pid grade`, for fully resolved queries. |
+| `results/*_test.csv` | Test-split tables from `make evaluate-test`: `summary` (strict and lenient), `category_mrr`, `significance`, `disagreements` (BM25 vs dense, with the cause for each, from `causes.tsv`), and `per_query`. |
+| `results/tune_*.tsv`, `results/tune_*.png` | Tuning grids and heatmaps from `make tune` (dev split only). |
+| `results/citation_review_*.csv` | Citation-review summaries by system and tier, and the citations that need a browser check. The per-citation sheet is `citation_review/citation_review.csv`; the scoring rubric and worked examples are in `citation_review/citation_review_rubric.csv` and `citation_review_examples.csv`. |
 
 Do not edit `queries.tsv` or regenerate the pool while judging is under way. Changing either means re-freezing (`make preprocess` with `--force`, then `make index embed pool freeze`) and discarding existing judgments.
