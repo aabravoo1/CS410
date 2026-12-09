@@ -15,6 +15,10 @@ answers (Stack Exchange) are included but labeled and down-weighted.
 
 [IMPLEMENTATION.md](IMPLEMENTATION.md) walks through the steps we took, from collecting the documents to the final evaluation.
 
+## Video Presentation
+
+Link to the video presentation explaining the project and doing a quick demo of setup/execution: https://mediaspace.illinois.edu/media/t/1_t109ahks
+
 ## First-time setup
 
 You need Python 3.10+ and a JDK 21+ (`java -version`; Pyserini and Lucene need it). Then, from the
