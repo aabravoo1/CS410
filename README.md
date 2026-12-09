@@ -11,6 +11,10 @@ answers (Stack Exchange) are included but labeled and down-weighted.
 > It is not legal advice. Immigration rules change; confirm with your school's DSO/ISSS or an
 > immigration attorney before acting.
 
+## How it was built
+
+[IMPLEMENTATION.md](IMPLEMENTATION.md) walks through the steps we took, from collecting the documents to the final evaluation, in plain language.
+
 ## First-time setup
 
 You need Python 3.10+ and a JDK 21+ (`java -version`; Pyserini and Lucene need it). Then, from the
