@@ -13,7 +13,7 @@ answers (Stack Exchange) are included but labeled and down-weighted.
 
 ## How it was built
 
-[IMPLEMENTATION.md](IMPLEMENTATION.md) walks through the steps we took, from collecting the documents to the final evaluation, in plain language.
+[IMPLEMENTATION.md](IMPLEMENTATION.md) walks through the steps we took, from collecting the documents to the final evaluation.
 
 ## First-time setup
 
